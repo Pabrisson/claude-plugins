@@ -19,6 +19,9 @@ them; the dashboard shows the same in its Options block and editors.
   name by themselves. One the model lacks is refused with its list. A model Kie's catalog adds (`new, from the
   catalog`) has the inputs of its docs page beyond the shared fields as its options (their names, values, ranges and
   defaults as the page gives them); its files, masks and ids are left out (its `skip` says so).
+  A list one item a line (Nano Banana 3's `objects`, its `layer_prompts`) takes its lines in one value
+  (`--option objects="the dog<newline>the bike"`); Seedream's split takes `areas="the parrot: 330 274 641 991; …"`
+  (boxes in thousandths, sent in its prompt). Transparency, layers and cut-outs: `references/layers.md`.
 - **Shots** (Kling 3.0 and 3.0 Omni on Kie): `--shot "<seconds>: <words>"`, one a shot in order (1 to 12 s each, their
   sum a length the model makes, 15 s at most), with `--tool free`; `@names` work in them.
 - **Middle frames** (Kling 4.0: up to 8, in order, cited `@keyframe_1`…; Grok Imagine Video: up to 4, each at its time):

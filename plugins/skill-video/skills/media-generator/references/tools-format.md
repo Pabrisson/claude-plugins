@@ -41,13 +41,15 @@ the models). `npm test` in the dashboard's sources (`plugins-src/skill-video/med
 | `kie` | `{ "models": […], "also": […] }`: its lists when Kie.ai is the active router, for a tool whose models differ there (what Kie lacks, what it does better: Seedance 2.5 edits a video on Kie). Without it the tool keeps `models` and `also`, the models Kie lacks left out. Ids are the same on both routers when the model is |
 | `keyframe` | A video edit Aleph 2 carries from one edited frame: `tool` (an image tool, the same fields) or `template` (Custom edit's prompt on the frame, the frame first and the tool's other images after it), `apply` (the shot's prompt naming the keyframe), `required` (Aleph 2 only with a keyframe) |
 | `params` | Settings forced for this tool, such as `{ "resolution": "4K" }` or `{ "background": "transparent" }` |
-| `local` | Done on the machine: `reframe`, `fps` (frames made by motion, ffmpeg's minterpolate), `hdr` (HDR10 from SDR) with ffmpeg, `depth` and `matte` (`vision.py`, ONNX models fetched once), all free and without a model; `extend` (a frame of the source, then the new shot joined), `expand` (the image padded with gray margins from its `margin` fields, sent at the model's closest ratio), `paste` (an inpaint's result laid back on the original inside its `matte` input, unless the field `outside` is `model`) |
+| `local` | Done on the machine: `reframe`, `fps` (frames made by motion, ffmpeg's minterpolate), `hdr` (HDR10 from SDR) with ffmpeg, `depth` and `matte` (`vision.py`, ONNX models fetched once), all free and without a model; `layers` (a split's files made its stack and laid into `out.png`), `layer` (a layer made again put back into its split), `cutout` (Grok's masks applied here, free, no model), `extend` (a frame of the source, then the new shot joined), `expand` (the image padded with gray margins from its `margin` fields, sent at the model's closest ratio), `paste` (an inpaint's result laid back on the original inside its `matte` input, unless the field `outside` is `model`) |
 | `provider` | `elevenlabs` for the tools `engine/eleven.mjs` does (change voice, translate, isolate voice). Voice's ElevenLabs models are named by their own ids in `models` (`eleven_v4`), reached straight whichever router is active; the routers' ElevenLabs voices (`elevenlabs/eleven-v4`) listed beside them stand in without its key |
 | `action` | A music or sound tool's task (Suno's on Kie: `music`, `extend`, `cover`, `add_vocals`, `add_instrumental`, `replace`, `mashup`, `sounds`, `stems`, `wav`, `timings`, `video`, `midi`, `persona`; `isolate`): media.mjs `audioRequest` builds it, the router's `audio()` runs it. Its models are the ones it names, no others |
 | `hidden` | Run from a result's viewer only (a Suno song's WAV, timed lyrics, music video, MIDI, singer), never in the tool list |
 | `element` | A References tool: the Element type its sheets make (`character`, `outfit`…), for the dashboard's « Make an element » |
 | `one_of` | Keys of which one at least must be given, a field or an input (`["who", "references"]`: words or photos) |
 | `routers` | The routers it runs on, when not both (`["kie"]`: Lip sync); the dashboard hides it on another one and the command says to switch |
+| `layers` | `false` on a tool that makes no picture to split (Upscale, Remove background, the splits and cut-outs): no « Split into layers » when made |
+| `words` | `"optional"`: its words may stay empty, the model finds what to take apart itself (Split into layers, Cut out objects) |
 
 A field or an input may take `when` (`{ "mode": "write", "vocals": "sung" }`): the dashboard shows it only while the
 tool's other fields have these values (their defaults count); the engine reads it whatever.
@@ -66,6 +68,8 @@ Fields (`type`):
 - **camera**: New angle's camera, dragged around the subject (seen from above) and up or down (seen from the side),
   closer or farther; its value is words. Its `options` are quick angles, each with its `cam` (`az`, `el`, `zoom`), their
   value written with the dashboard's own words (camera-rig.tsx `camWords`).
+- **segments**: the objects Kie finds on the tool's image (Grok's Segment Map, free), ticked; the value is their
+  numbers, `0,2` (Cut out detected objects).
 - **recolors**: items and their new colors, as rows (`max` of them); the value is « the jacket becomes pale yellow
   (#f5e663); … ».
 - `optional: true` on a text field that may stay empty (the read-only prompt then shows no `{key}`); `required: true` on a
@@ -97,6 +101,10 @@ Inputs (`kind`):
 - **audio**: a sound (a talking avatar's voice; a voice to clone with `voice_clips`).
 - **sketch**: a picture the user drew on (a frame with marks), sent as an image reference. The template says what
   the marks mean.
+- **sketch** on an image tool may name an `overlay` input: the dashboard saves the strokes alone there too, and its
+  `markup` words replace its `phrase` when the model takes them as a markup apart (GPT Image 2.6 on Kie); a model that
+  takes the image with its object circled (Nano Banana 3 Segment) gets the drawn copy as that.
+- **overlay**: the strokes of a sketch alone on a clear picture, kept here, sent only as a model's markup.
 - **mask**: the image (or a frame of the video, picked along it) with an area the user painted in translucent magenta
   (brush, eraser, lasso), sent as an image reference. The template names the magenta area. `field`: the field the paint
   dialog shows under the picture (Put there); `matte`: the input that keeps the painted area in black and white.

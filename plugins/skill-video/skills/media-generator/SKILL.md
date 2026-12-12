@@ -1,6 +1,6 @@
 ---
 name: media-generator
-description: Generates and edits images, videos, voices, music and sound effects with AI models through a model router (Kie.ai by default, or OpenRouter) and ElevenLabs, every cost shown and approved first. Keeps a Library of Elements (characters, outfits, objects, places, poses, brands, voices) and styles cited with @name, workspaces with a timeline, and a local dashboard. Use it whenever the user wants an image, a video clip, a voice, a song or a sound made or transformed by AI (create, animate, restyle, upscale, face or object swap, inpaint, camera moves, talking avatar, lip sync, voice-over, voice change, voice design, dubbing, transcripts, music, stems, sound effects), for example "génère une image", "crée une vidéo IA de…", "anime cette photo", "fais un dolly zoom", "change le visage", "redessine-la en style anime", "crée le personnage Lulu avec ces photos", "crée la voix du narrateur", "voix off", "traduis cette vidéo en anglais", "crée une musique", "un bruitage de pluie", "ouvre le générateur", "remplis le composer", "transcris cette vidéo", "combien j'ai dépensé", or when they paste a prompt copied from the media-generator dashboard ("Copy prompt", "Send to edit", "Ask Agent").
+description: Generates and edits images, videos, voices, music and sound effects with AI models through a model router (Kie.ai by default, or OpenRouter) and ElevenLabs, every cost shown and approved first. Keeps a Library of Elements (characters, outfits, objects, places, poses, brands, voices) and styles cited with @name, workspaces with a timeline, and a local dashboard. Use it whenever the user wants an image, a video clip, a voice, a song or a sound made or transformed by AI (create, animate, restyle, upscale, face or object swap, inpaint, transparent backgrounds, layers, cut-outs, camera moves, talking avatar, lip sync, voice-over, voice change, voice design, dubbing, transcripts, music, stems, sound effects), for example "génère une image", "crée une vidéo IA de…", "anime cette photo", "fais un dolly zoom", "change le visage", "redessine-la en style anime", "sépare-la en calques", "crée le personnage Lulu avec ces photos", "crée la voix du narrateur", "voix off", "traduis cette vidéo en anglais", "crée une musique", "un bruitage de pluie", "ouvre le générateur", "remplis le composer", "transcris cette vidéo", "combien j'ai dépensé", or when they paste a prompt copied from the media-generator dashboard ("Copy prompt", "Send to edit", "Ask Agent").
 argument-hint: "[studio | setup | credits | <what to generate, with files> | <a prompt copied from the dashboard>]"
 allowed-tools: Bash(node "${CLAUDE_SKILL_DIR}/engine/media.mjs" *), Bash(node ${CLAUDE_SKILL_DIR}/engine/media.mjs *)
 ---
@@ -78,6 +78,7 @@ read the one the request touches before its step 1 (once per conversation is eno
 | The request touches | Read |
 |---|---|
 | A video edit (Inpaint, Object swap, Face swap, Clean up, Custom edit, Restyle, Relight, Recolor), a tool done on this machine (Reframe, FPS boost, SDR to HDR, Depth map, Remove background), Lip sync, Speech to video | `references/video-tools.md` |
+| A transparent background, layers (Split into layers, split when made, a layer made again, moved or hidden), a cut-out, a drawing that guides an edit (marks, markup, areas) | `references/layers.md` |
 | A model's own setting or editor: `--option`, shots, middle frames, reference videos or sounds, a voice in a video, spoken lines (`--say`), who speaks, a draft | `references/model-options.md` |
 | An Element, a style of the user's own, `@name`, a References sheet, a pasted "Ask Agent", a workspace | `references/library.md` |
 | Any `audio`: speech, a dialogue, Change voice, Translate, music, a song, music for a video, a sound effect, stems, Isolate voice, a singer, a voice designed or remixed, a transcript | `references/audio.md` |
@@ -148,8 +149,8 @@ the other models. `media.mjs models <kind>
 `--refresh` reads it now, when the user asks for the newest models): never recommend one over the tool's own. On
 OpenRouter say its price is OpenRouter's, not measured; on Kie its price is unknown (each asks for the user's own yes,
 `--accept-unknown`).
-Settings: `--duration`, `--ratio`, `--resolution`, `--n` (images), `--quality`, `--sound on|off` (video), `--seed`,
-`--voice` (speech). `--batch 2` to `4` runs the same generation that many times, one job each (a seed goes up by one a
+Settings: `--duration`, `--ratio`, `--resolution`, `--n` (images), `--quality`, `--background transparent|opaque`
+(images, `references/layers.md`), `--sound on|off` (video), `--seed`, `--voice` (speech). `--batch 2` to `4` runs the same generation that many times, one job each (a seed goes up by one a
 job); the estimate and the user's yes are for the total. Without them, the engine picks sensible values the model accepts: a video made from an image
 keeps that image's ratio (the closest the model takes).
 

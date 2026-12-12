@@ -15,7 +15,7 @@ import { MaskDialog } from "@/components/mask"
 import { CutDialog, secs } from "@/components/cut"
 import { own, t } from "@/lib/i18n"
 
-const ACCEPT = { image: "image/*", sketch: "image/*", mask: "image/*", matte: "image/*", video: "video/*", audio: "audio/*", media: "audio/*,video/*" }
+const ACCEPT = { image: "image/*", sketch: "image/*", mask: "image/*", matte: "image/*", overlay: "image/*", video: "video/*", audio: "audio/*", media: "audio/*,video/*" }
 // an input drawn in the dashboard: a sketch (marks) or a mask (a painted area)
 const drawn = (input: Input) => input.kind === "sketch" || input.kind === "mask"
 const fits = (input: Input, file: string) => {
@@ -122,12 +122,12 @@ export function InputSlots({
     <div className="w-full">
       {label && <Label>{t("Inputs")}</Label>}
       <div className="flex flex-wrap gap-2">
-        {tool.inputs.filter((i) => i.kind !== "matte").map((input) => (
+        {tool.inputs.filter((i) => i.kind !== "matte" && i.kind !== "overlay").map((input) => (
           <Slot
             key={input.key}
             input={input}
             files={value[input.key] ?? []}
-            onFiles={(f) => set(input.key, f)}
+            onFiles={(f) => (input.overlay ? onChange({ ...value, [input.key]: f, [input.overlay]: [] }) : set(input.key, f))}
             onDraw={() => openSketch(input.key)}
             onCut={(path) => setCut({ key: input.key, path })}
             limit={limits[input.key]}
@@ -159,11 +159,12 @@ export function InputSlots({
         open={!!sketch && !sketch.mask}
         src={sketch?.src ?? null}
         onClose={() => setSketch(null)}
-        onSave={async (png) => {
-          const key = sketch!.key
+        onSave={async (png, strokes) => {
+          const key = sketch!.key, overlay = tool.inputs.find((i) => i.key === key)?.overlay
           setSketch(null)
           const { path } = await api.upload(png, "sketch.png")
-          set(key, [path])
+          // the strokes alone too, kept for a model that reads them laid over the image (GPT Image 2.6's markup)
+          onChange({ ...value, [key]: [path], ...(overlay ? { [overlay]: [(await api.upload(strokes, "marks.png")).path] } : {}) })
         }}
       />
       <CutDialog

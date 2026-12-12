@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Chips, Label, ToolIcon, valueIcon } from "@/components/chips"
 import { upload } from "@/components/inputs"
+import { Areas, type Area } from "@/components/boxes"
 import type { Line, ModelOption, OptionValue, Shot } from "@/lib/api"
 import { t, own, locale } from "@/lib/i18n"
 
@@ -22,11 +23,12 @@ const iconOf = (o: ModelOption, x: string | number) => {
 
 // a model's own settings (its params.options), one control each; only a value moved off its default is kept, so the
 // model's own default goes when nothing is touched
-export function ModelOptions({ options, value, onChange }: { options: ModelOption[]; value: Record<string, unknown>; onChange: (v: Record<string, unknown> | undefined) => void }) {
+// (image: the tool's image, where areas are drawn)
+export function ModelOptions({ options, value, onChange, image }: { options: ModelOption[]; value: Record<string, unknown>; onChange: (v: Record<string, unknown> | undefined) => void; image?: string }) {
   const put = (o: ModelOption, v: unknown) => {
     const rest = { ...value }
     delete rest[o.key]
-    const next = v === o.default || v === undefined || v === "" ? rest : { ...rest, [o.key]: v }
+    const next = v === o.default || v === undefined || v === "" || (Array.isArray(v) && !v.length) ? rest : { ...rest, [o.key]: v }
     onChange(Object.keys(next).length ? next : undefined)
   }
   return (
@@ -82,6 +84,24 @@ export function ModelOptions({ options, value, onChange }: { options: ModelOptio
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          )
+        // one item a line (Nano Banana 3's objects, its layers described), counted against what it takes
+        if (o.type === "lines") {
+          const n = String(value[o.key] ?? "").split("\n").filter((x) => x.trim()).length
+          return (
+            <div key={o.key}>
+              <Label hint={o.max ? `${n} / ${o.max}` : own(o.hint)} stacked>{own(o.label)}</Label>
+              <Textarea value={String(value[o.key] ?? "")} placeholder={own(o.hint)} onChange={(e) => put(o, e.target.value)} aria-label={own(o.label)} aria-invalid={(o.max != null && n > o.max) || (!!n && o.min != null && n < o.min)} className="min-h-20 text-sm" />
+            </div>
+          )
+        }
+        // areas drawn on the tool's image (Seedream's <bbox>)
+        if (o.type === "boxes")
+          return (
+            <div key={o.key}>
+              <Label hint={own(o.hint)} stacked>{own(o.label)}</Label>
+              <Areas image={image} value={(value[o.key] as Area[] | undefined) ?? []} onChange={(a) => put(o, a)} />
             </div>
           )
         if (o.type === "file")

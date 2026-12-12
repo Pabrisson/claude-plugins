@@ -12,10 +12,11 @@ import { api, coverOf, elapsed, fileUrl, inputPath, mediaKind, money, outputPath
 import { textPreview } from "@/lib/text"
 import { locale, own, t } from "@/lib/i18n"
 import { Viewer } from "@/components/viewer"
+import { pictureUrl } from "@/components/layers"
 import { Workspaces } from "@/components/inputs"
 
 // timeline: laid on the current workspace's timeline; shot: shown there, where it already is
-export type Bridge = "remix" | "animate" | "extend" | "upscale" | "avatar" | "s2v" | "extend-music" | "cover" | "stems" | "element" | "timeline" | "shot" | "final"
+export type Bridge = "remix" | "animate" | "extend" | "upscale" | "avatar" | "s2v" | "extend-music" | "cover" | "stems" | "element" | "timeline" | "shot" | "final" | "layers"
 
 // what a result leads to, by its medium: the next tool with it as input, or the current workspace's timeline (the
 // labels in the dashboard's language: HINTS and the comparisons below take them as they are)
@@ -254,7 +255,7 @@ function Tile({
           </div>
         ) : k === "image" ? (
           <img
-            src={fileUrl(file!)}
+            src={pictureUrl(job, file!)}
             alt={job.prompt}
             loading="lazy"
             onLoad={(e) => measure(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}

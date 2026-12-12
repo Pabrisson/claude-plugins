@@ -745,6 +745,9 @@
         "background": "background"
       },
       "note": "up to 10 object images and 4 character images; a transparent background comes as a PNG",
+      "skip": {
+        "svg": "Google's layered SVG (its svg_layering task): Kie offers no endpoint for it, nor OpenRouter (2026-12-12); GPT Image 2.6 makes SVGs"
+      },
       "options": [
         {
           "key": "output_format",
@@ -865,10 +868,10 @@
       "options": [
         {
           "key": "objects",
-          "label": "Object to cut out",
-          "type": "text",
-          "hint": "named in a few words; the main subject when empty",
-          "wrap": true
+          "label": "Objects to cut out",
+          "type": "lines",
+          "max": 6,
+          "hint": "one a line, 6 at most, each its own transparent image; the main subject when empty"
         },
         {
           "key": "placement",
@@ -890,33 +893,42 @@
           "hint": "kept at its place on a frame like the image's, or centered"
         }
       ],
-      "skip": {
-        "marked_image_url": "a copy of the image with the object circled in red: the object is named in words"
+      "marked": {
+        "key": "marked_image_url",
+        "instead_of": "objects"
       },
       "price": [
         {
           "when": {
             "resolution": "1K"
           },
-          "row": "nano-banana-3-segment, segment, 1K"
+          "row": "nano-banana-3-segment, segment, 1K",
+          "count": "objects",
+          "max": 1
         },
         {
           "when": {
             "resolution": "2K"
           },
-          "row": "nano-banana-3-segment, segment, 2K"
+          "row": "nano-banana-3-segment, segment, 2K",
+          "count": "objects",
+          "max": 1
         },
         {
           "when": {
             "resolution": "4K"
           },
-          "row": "nano-banana-3-segment, segment, 4K"
+          "row": "nano-banana-3-segment, segment, 4K",
+          "count": "objects",
+          "max": 1
         },
         {
           "when": {
             "resolution": "8K"
           },
-          "row": "nano-banana-3-segment, segment, 8K"
+          "row": "nano-banana-3-segment, segment, 8K",
+          "count": "objects",
+          "max": 1
         }
       ]
     },
@@ -973,11 +985,17 @@
           ],
           "default": "auto",
           "hint": "the background included; Auto lets the model decide"
+        },
+        {
+          "key": "layer_prompts",
+          "label": "Each layer",
+          "type": "lines",
+          "min": 3,
+          "max": 6,
+          "hint": "one a line, the background first, 3 to 6: the layers in that order"
         }
       ],
-      "skip": {
-        "layer_prompts": "one description per layer: the prompt says what to separate"
-      },
+      "layers": true,
       "price": [
         {
           "when": {
@@ -1232,8 +1250,16 @@
         "images": "image_url",
         "resolution": "size"
       },
-      "note": "a base image and its layers (transparent PNGs); billed per image returned, plus the image sent",
+      "note": "a base image and its layers (transparent PNGs), each named; billed per image returned, plus the image sent",
+      "layers": true,
       "options": [
+        {
+          "key": "areas",
+          "label": "Areas",
+          "type": "boxes",
+          "covers": "prompt",
+          "hint": "boxes drawn on the image, each made a layer of its own"
+        },
         {
           "key": "output_format",
           "values": ["png","jpeg"],
@@ -1602,9 +1628,11 @@
           "output_format": ["gif","svg"]
         }
       },
+      "markup": {
+        "key": "markup"
+      },
       "skip": {
         "size": "a GIF frame size: auto (512 by 512) takes 2 to 16 frames",
-        "markup": "a drawing laid over the first image: a painted area goes as a mask",
         "moderation": "the provider's moderation, left at its default"
       },
       "price": [
@@ -1821,9 +1849,11 @@
           "output_format": ["gif","svg"]
         }
       },
+      "markup": {
+        "key": "markup"
+      },
       "skip": {
         "size": "a GIF frame size: auto (512 by 512) takes 2 to 16 frames",
-        "markup": "a drawing laid over the first image: a painted area goes as a mask",
         "moderation": "the provider's moderation, left at its default"
       },
       "price": [
@@ -1914,8 +1944,16 @@
         "images": "image_url",
         "resolution": "size"
       },
-      "note": "a base image and its layers (PNG); billed per image returned, the model decides how many",
+      "note": "a base image and its layers (PNG), each named; billed per image returned, the model decides how many",
+      "layers": true,
       "options": [
+        {
+          "key": "areas",
+          "label": "Areas",
+          "type": "boxes",
+          "covers": "prompt",
+          "hint": "boxes drawn on the image, each made a layer of its own"
+        },
         {
           "key": "output_format",
           "values": ["png","jpeg"],
@@ -1926,6 +1964,63 @@
         {
           "row": "seedream 5 Flash, layer-decomposition, 2K",
           "unknown": "3.24 credits ($0.016) a layer returned: the model decides how many"
+        }
+      ]
+    },
+    {
+      "id": "bytedance-seed/seedream-5-0-pro-layer-decomposition",
+      "lab": "ByteDance Seed",
+      "name": "Seedream 5.0 Pro Layer Decomposition",
+      "kie": "seedream/5-pro-layer-decomposition",
+      "role": "edit",
+      "resolutions": ["1K","1.5K","2K"],
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "resolution": "size"
+      },
+      "note": "a base image and its layers (PNG), each named; billed per image returned, the model decides how many; PNG or JPEG, 30 MB",
+      "layers": true,
+      "options": [
+        {
+          "key": "areas",
+          "label": "Areas",
+          "type": "boxes",
+          "covers": "prompt",
+          "hint": "boxes drawn on the image, each made a layer of its own"
+        },
+        {
+          "key": "output_format",
+          "values": ["png","jpeg"],
+          "default": "jpeg"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "seedream 5 Pro, Layer Decomposition, 1K",
+          "unknown": "7 credits ($0.035) a layer returned: the model decides how many"
+        },
+        {
+          "when": {
+            "resolution": "1.5K"
+          },
+          "row": "seedream 5 Pro, Layer Decomposition, 1.5K",
+          "unknown": "7 credits ($0.035) a layer returned: the model decides how many"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "seedream 5 Pro, Layer Decomposition, 2K",
+          "unknown": "14 credits ($0.07) a layer returned: the model decides how many"
         }
       ]
     },

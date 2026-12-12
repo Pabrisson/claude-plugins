@@ -47,14 +47,14 @@ test('Kie live: the shipped list against Kie\'s names, docs and prices; nothing 
       for (const k of Object.keys(m.set ?? {})) assert.ok(known.has(k), `${m.id}: no input ${k} to set`)
       if (m.elements) assert.ok(known.has(m.elements.key), `${m.id}: no input ${m.elements.key} for its Elements`)
       for (const o of m.options ?? []) { const k = typeof o === 'string' ? o : o.covers ?? o.send?.split('.')[0] ?? o.key; assert.ok(known.has(k), `${m.id}: no input ${k} for its option`) }
-      for (const k of [m.mask?.key, m.video_ref?.key].filter(Boolean)) assert.ok(known.has(k), `${m.id}: no input ${k} in its docs`)
+      for (const k of [m.mask?.key, m.video_ref?.key, m.markup?.key, m.marked?.key].filter(Boolean)) assert.ok(known.has(k), `${m.id}: no input ${k} in its docs`)
     }
   }
   // every input its docs list is sent (a field, a constant, an option, an editor) or left out with its reason: what the
   // dashboard does not show is said, never forgotten (the docs' own YAML noise apart: apidog's keys, nested schemas)
   const noise = k => /^(required|properties|x-apidog.*)$/.test(k) || /^0[0-9A-Z]{25}$/.test(k)
   for (const m of all) {
-    const sent = new Set([...fieldKeys(m).map(key), ...modeFields(m).map(key), ...Object.keys(m.set ?? {}), m.elements?.key, m.shots?.key, m.shots?.flag, m.mid_frames?.key, m.masks?.key, m.named_voices?.key, m.mask?.key, m.video_ref?.key,
+    const sent = new Set([...fieldKeys(m).map(key), ...modeFields(m).map(key), ...Object.keys(m.set ?? {}), m.elements?.key, m.shots?.key, m.shots?.flag, m.mid_frames?.key, m.masks?.key, m.named_voices?.key, m.mask?.key, m.video_ref?.key, m.markup?.key, m.marked?.key,
       ...(m.dialogue === 'gemini' ? ['speakers', 'dialogue_turns'] : m.dialogue === 'list' ? ['dialogue'] : []), ...(m.audio_frames ? ['num_frames', 'frames_per_second'] : []), ...(m.options ?? []).map(o => (typeof o === 'string' ? o : o.covers ?? o.send?.split('.')[0] ?? o.key))].filter(Boolean))
     for (const v of Object.values(typeof m.kie === 'object' ? m.kie : {})) for (const k of Object.keys(v.set ?? {})) sent.add(k)
     const left = [...new Set(names(m).flatMap(n => Object.keys(specs[n]?.props ?? {})))].filter(k => !noise(k) && !sent.has(k) && !m.skip?.[k] && !SKIP[k])

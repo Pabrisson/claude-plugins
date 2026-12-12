@@ -99,6 +99,9 @@ export function estimateVideo(skus, req) {
 // many again otherwise: 400 at 3:2, measured on 2026-10-31), 1,300 elsewhere
 export function imageTokens(model, resolution, quality, ratio) {
   // GPT Image 2.5 low: 196 square (its two bills to 0.3 %, 2026-10-31)
+  // GPT Image 2.6 low at 1K, Kie's bills (2026-12-12): 824 square (1024²), 563 at 4:3 (1024×768), the same with a
+  // transparent background or as an edit. ponytail: its medium and high not measured yet, still GPT Image 1's counts
+  if (model.includes('gpt-image-2.6') && quality === 'low') return ratio && ratio !== '1:1' ? 563 : 824
   if (model.startsWith('openai/')) return ({ low: model.includes('gpt-image-2.5') ? 196 : 272, medium: 1056 }[quality] ?? 4160) * (ratio && ratio !== '1:1' ? 1.5 : 1)
   // (8K: four times 4K's area, its count not published: Nano Banana 3, 2026-12)
   if (model.startsWith('google/')) return { '4K': 2000, '8K': 8000 }[String(resolution).toUpperCase()] ?? 1120

@@ -25,6 +25,11 @@ const flac = make('fake.flac', '-f', 'lavfi', '-i', 'sine=f=330:d=5')
 const box = (name, x, y, w, h) => make(name, '-f', 'lavfi', '-i', `color=black:s=512x512,drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=white:t=fill`, '-frames:v', '1')
 const MASKS = { 'seg-0.png': box('seg-0.png', 150, 120, 210, 330), 'seg-1.png': box('seg-1.png', 0, 0, 512, 110), 'seg-2.png': box('seg-2.png', 0, 400, 512, 112),
   'person-1.png': box('person-1.png', 60, 90, 170, 400), 'person-2.png': box('person-2.png', 290, 110, 160, 380) }
+// a split's layers (Nano Banana 3, Seedream) and a cut-out's objects: transparent pictures at the fake image's size, a
+// shape each where it stands
+const shape = (name, color, x, y, w, h) => make(name, '-f', 'lavfi', '-i', `color=${color}:s=512x512`, '-vf', `format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(between(X,${x},${x + w})*between(Y,${y},${y + h}),255,0)'`, '-frames:v', '1')
+const LAYERS = { 'layer-2.png': shape('layer-2.png', 'tomato', 150, 120, 210, 330), 'layer-3.png': shape('layer-3.png', 'gold', 30, 30, 140, 90), 'layer-4.png': shape('layer-4.png', 'deepskyblue', 330, 380, 150, 100),
+  'layer-5.png': shape('layer-5.png', 'violet', 40, 360, 120, 120), 'layer-6.png': shape('layer-6.png', 'lime', 380, 40, 100, 140) }
 const HELPERS = { 'grok-imagine-image-2-0/segment-map': { segments_count: 3, segments: ['person', 'sky', 'table'].map((name, index) => ({ maskUrl: `seg-${index}.png`, name, index })) },
   'omnihuman-1-5/subject-detection': { mask_urls: ['person-1.png', 'person-2.png'] }, 'omnihuman-1-5/human-identification': { subject_status: 1 } }
 // raw PCM, 16-bit mono, at the rate its type says (Gemini 24 kHz, HeyGen 44.1 kHz)
@@ -145,6 +150,14 @@ http.createServer(async (req, res) => {
     // Kie's free helpers: their answer in resultObject, their masks as files
     const helper = HELPERS[t.model] && JSON.parse(JSON.stringify(HELPERS[t.model]).replace(/"((?:seg|person)-\d\.png)"/g, (_, n) => JSON.stringify(f(n))))
     if (helper) return kieOk({ taskId: id, model: t.model, state, resultJson: done ? JSON.stringify({ resultObject: helper }) : '', creditsConsumed: done ? 0 : null })
+    // a split: its background then a transparent layer per element (Seedream's named in resultObject); a cut-out: one
+    // transparent picture per object asked
+    if (/layer-decomposition|-segment$/.test(t.model)) {
+      const n = /segment/.test(t.model) ? Math.max(1, t.input.objects?.length ?? 1) : Math.min(6, Math.max(3, +t.input.num_layers || t.input.layer_prompts?.length || 4))
+      const urls = Array.from({ length: n }, (_, i) => f(/segment/.test(t.model) ? `layer-${i + 2}.png` : i ? `layer-${i + 1}.png` : 'out.png'))
+      const layers_data = /seedream/.test(t.model) ? urls.map((url, i) => (i ? { z_index: i, url, name: ['', 'the person', 'the sun', 'the cup', 'the plant', 'the lamp'][i] } : { z_index: 0, url })) : undefined
+      return kieOk({ taskId: id, model: t.model, state, resultJson: done ? JSON.stringify({ resultUrls: urls, ...(layers_data ? { resultObject: { layers_data } } : {}) }) : '', creditsConsumed: done ? 4 * n : null })
+    }
     const kind = KIE_KIND[t.model] ?? (/video|kling|seedance|wan|veo|hailuo|sora|avatar|lip|s2v|omni|runway|aleph|vidu|grok-imagine\/(text|image)-to-video/i.test(t.model) ? 'video' : /tts|speech|audio|voice|eleven|music|sound/i.test(t.model) ? 'speech' : 'image')
     const file = kind === 'video' ? 'out.mp4' : kind === 'speech' ? 'speech.mp3' : 'out.png'
     return kieOk({ taskId: id, model: t.model, state, resultJson: done ? JSON.stringify({ resultUrls: [f(file)], ...(t.input.return_last_frame ? { lastFrameUrl: f('last.png') } : {}) }) : '', failCode: '', failMsg: '', creditsConsumed: done ? 10 : null })
@@ -153,6 +166,7 @@ http.createServer(async (req, res) => {
     const n = p.slice(10)
     // a voice or a sound effect 5 s, a song and its stems 30 s
     if (MASKS[n]) return bytes(MASKS[n], 'image/png')
+    if (LAYERS[n]) return bytes(LAYERS[n], 'image/png')
     return /\.mp4$/.test(n) ? bytes(mp4, 'video/mp4') : /\.wav$/.test(n) ? bytes(wav, 'audio/wav') : /^(speech|sound)\.mp3$/.test(n) ? bytes(voice, 'audio/mpeg')
       : /\.mp3$/.test(n) ? bytes(song, 'audio/mpeg') : bytes(png, 'image/png')
   }

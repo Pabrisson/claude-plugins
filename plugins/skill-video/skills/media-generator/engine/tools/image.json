@@ -271,10 +271,12 @@
     "description": "Changes what you describe, the rest of the image stays.",
     "inputs": [
       { "key": "image", "kind": "image", "label": "Image" },
+      { "key": "marks", "kind": "sketch", "label": "Marks", "optional": true, "overlay": "overlay", "phrase": "The marks drawn on {} show where and what to change, they are not part of the result.", "markup": "The drawing laid over the first image shows where and what to change, it is not part of the result." },
+      { "key": "overlay", "kind": "overlay", "label": "Marks alone", "optional": true },
       { "key": "references", "kind": "image", "label": "References", "optional": true, "multiple": true }
     ],
     "fields": [],
-    "template": "Edit the first image: {prompt}. Keep everything else identical.",
+    "template": "Edit the first image: {prompt}. {marks} Keep everything else identical.",
     "models": ["openai/gpt-image-2.6-sunburst", "google/gemini-nano-banana-3", "microsoft/mai-image-2.7", "kwaivgi/kling-image-4.0", "bytedance-seed/seedream-5-5"]
   },
   {
@@ -336,7 +338,7 @@
     "local": "paste"
   },
   {
-    "id": "upscale", "label": "Upscale", "group": "Retouch", "mode": "edit", "icon": "maximize",
+    "id": "upscale", "label": "Upscale", "group": "Retouch", "mode": "edit", "icon": "maximize", "layers": false,
     "description": "Redraws the image in 4K with sharper detail.",
     "inputs": [{ "key": "image", "kind": "image", "label": "Image" }],
     "fields": [],
@@ -417,7 +419,7 @@
     "models": ["openai/gpt-image-2.6-sunburst", "google/gemini-nano-banana-3", "microsoft/mai-image-2.7", "kwaivgi/kling-image-4.0", "bytedance-seed/seedream-5-5"]
   },
   {
-    "id": "remove-background", "label": "Remove background", "group": "Retouch", "mode": "edit", "icon": "scissors",
+    "id": "remove-background", "label": "Remove background", "group": "Retouch", "mode": "edit", "icon": "scissors", "layers": false,
     "description": "Cuts the subject out on a transparent background.",
     "inputs": [{ "key": "image", "kind": "image", "label": "Image" }],
     "fields": [],
@@ -426,5 +428,50 @@
     "kie": { "models": ["recraft/remove-background", "openai/gpt-image-2.6-flare", "openai/gpt-image-2.6-sunburst"], "also": ["google/nano-banana-3-segment"] },
     "why": {"openai/gpt-image-2.6-sunburst": "#2 in editing, a transparent background", "openai/gpt-image-2.6-flare": "#3 in editing, a transparent background"},
     "params": { "background": "transparent" }
+  },
+  {
+    "id": "layers", "label": "Split into layers", "group": "Retouch", "mode": "edit", "icon": "layers", "layers": false, "routers": ["kie"], "local": "layers", "words": "optional",
+    "description": "Splits an image into its background and each element on a transparent layer, to hide, move, resize or make one again alone.",
+    "inputs": [{ "key": "image", "kind": "image", "label": "Image" }],
+    "fields": [],
+    "template": "{prompt}",
+    "models": ["google/nano-banana-3-layer-decomposition", "bytedance-seed/seedream-5-5-layer-decomposition"],
+    "also": ["bytedance-seed/seedream-5-0-pro-layer-decomposition", "bytedance-seed/seedream-5-0-flash-layer-decomposition"],
+    "why": {"google/nano-banana-3-layer-decomposition": "the background rebuilt behind the elements, 3 to 6 layers, up to 8K", "bytedance-seed/seedream-5-5-layer-decomposition": "named layers, up to 100, text layers, areas drawn on the image"}
+  },
+  {
+    "id": "edit-layer", "label": "Make a layer again", "group": "Retouch", "mode": "edit", "icon": "layers", "hidden": true, "layers": false, "local": "layer",
+    "description": "Makes one layer of a split image again, the others kept.",
+    "inputs": [
+      { "key": "image", "kind": "image", "label": "Layer" },
+      { "key": "scene", "kind": "image", "label": "Whole picture", "optional": true, "phrase": "The whole picture it belongs to is {}: match its light, scale and place." }
+    ],
+    "fields": [{ "key": "part", "label": "Layer", "type": "choice", "options": [
+      { "value": "element, on a fully transparent background: keep it at the same place and about the same size on its canvas, nothing else drawn", "label": "An element" },
+      { "value": "background, with nothing in front of it", "label": "The background" }
+    ], "default": "element, on a fully transparent background: keep it at the same place and about the same size on its canvas, nothing else drawn" }],
+    "template": "The first image is one layer of a picture: its {part}. Change it: {prompt}. {scene}",
+    "models": ["google/gemini-nano-banana-3", "openai/gpt-image-2.6-sunburst", "openai/gpt-image-2.6-flare", "bytedance-seed/seedream-5-5"],
+    "why": {"google/gemini-nano-banana-3": "keeps a transparent picture's alpha, $0.02 at 1K"},
+    "params": { "background": "transparent" }
+  },
+  {
+    "id": "cut-out", "label": "Cut out objects", "group": "Retouch", "mode": "edit", "icon": "scissors", "layers": false, "routers": ["kie"], "words": "optional",
+    "description": "Cuts the objects you name, or circle, out of an image, each on its own transparent image.",
+    "inputs": [
+      { "key": "image", "kind": "image", "label": "Image" },
+      { "key": "marks", "kind": "sketch", "label": "Circle it", "optional": true }
+    ],
+    "fields": [],
+    "template": "{prompt}",
+    "models": ["google/nano-banana-3-segment"],
+    "why": {"google/nano-banana-3-segment": "6 objects at once, each at its place or centered, up to 8K"}
+  },
+  {
+    "id": "cut-out-detected", "label": "Cut out detected objects", "group": "Retouch", "mode": "edit", "icon": "scan-search", "layers": false, "routers": ["kie"], "local": "cutout",
+    "description": "Finds the objects of an image and cuts out the ones you pick, free: rougher edges than Cut out objects.",
+    "inputs": [{ "key": "image", "kind": "image", "label": "Image" }],
+    "fields": [{ "key": "objects", "label": "Objects", "type": "segments", "required": true }],
+    "template": ""
   }
 ]

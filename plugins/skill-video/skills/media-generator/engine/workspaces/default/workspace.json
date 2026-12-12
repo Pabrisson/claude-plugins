@@ -1,0 +1,21 @@
+{
+  "name": "Default workspace",
+  "created": "2026-12-12T19:16:53.307Z",
+  "elements": [],
+  "timeline": {
+    "ratio": null,
+    "tracks": [
+      {
+        "id": "v1",
+        "kind": "video"
+      },
+      {
+        "id": "a1",
+        "kind": "audio"
+      }
+    ],
+    "clips": [],
+    "placed": [],
+    "rev": 0
+  }
+}

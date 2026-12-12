@@ -263,12 +263,20 @@ setInterval(() => {}, 1e6)
       const helper = { 'grok-imagine-image-2-0/segment-map': { segments_count: 2, segments: [{ maskUrl: `${base}/kiefiles/out.png`, name: 'dog', index: 0 }, { maskUrl: `${base}/kiefiles/out.png`, name: 'grass', index: 1 }] },
         'omnihuman-1-5/subject-detection': { mask_urls: [`${base}/kiefiles/out.png`, `${base}/kiefiles/out.png`] }, 'omnihuman-1-5/human-identification': { subject_status: 1 } }[t.model]
       if (helper) return kieOk({ taskId: id, model: t.model, state, resultJson: state === 'success' ? JSON.stringify({ resultObject: helper }) : '', creditsConsumed: state === 'success' ? 0 : null })
+      // a split: its layers, the background first (Seedream's named in resultObject); a cut-out: an image per object
+      if (/layer-decomposition|-segment$/.test(t.model) && state === 'success') {
+        const n = /segment/.test(t.model) ? (t.input.objects?.length ?? 1) : t.input.num_layers > 0 ? +t.input.num_layers : 3
+        const urls = Array.from({ length: n }, (_, i) => `${base}/kiefiles/layer-${i + 1}.png`)
+        // (Seedream's cropped to their element, each its box on the background)
+        const layers_data = /seed/.test(t.model) ? urls.map((url, i) => (i ? { z_index: i, url, name: ['', 'parrot', 'title'][i] ?? `part ${i}`, bounding_box: { absolute: [16, 16, 48, 48], normalized: [250, 250, 750, 750] } } : { z_index: 0, url })) : undefined
+        return kieOk({ taskId: id, model: t.model, state, resultJson: JSON.stringify({ resultUrls: urls, ...(layers_data ? { resultObject: { layers_data } } : {}) }), creditsConsumed: 4 * n })
+      }
       const file = /segment-edit/.test(t.model) ? 'out.png' : /vid|edit|avatar|kling|grok|s2v/.test(t.model) ? 'out.mp4' : /tts|gem/.test(t.model) ? 'out.mp3' : 'out.png'
       // the last frame beside, when asked
       return kieOk({ taskId: id, model: t.model, state, resultJson: state === 'success' ? JSON.stringify({ resultUrls: [`${base}/kiefiles/${file}`], ...(t.input?.return_last_frame ? { lastFrameUrl: `${base}/kiefiles/last.jpg` } : {}) }) : '',
         failCode: state === 'fail' ? '500' : '', failMsg: state === 'fail' ? 'Content flagged' : '', creditsConsumed: state === 'success' ? kie.credits[t.model] ?? 10 : null })
     }
-    if (p === '/kiefiles/out.png') return bytes(png, 'image/png')
+    if (p === '/kiefiles/out.png' || /^\/kiefiles\/layer-\d+\.png$/.test(p)) return bytes(png, 'image/png')
     if (p === '/kiefiles/last.jpg') return bytes(png, 'image/jpeg')
     if (p === '/kiefiles/out.mp4') return bytes(mp4, 'video/mp4')
     if (/^\/kiefiles\/(out|vocals|instrumental|stem-b_Backing_Vocals)\.(mp3|wav)$/.test(p)) return bytes(mp3, 'audio/mpeg')

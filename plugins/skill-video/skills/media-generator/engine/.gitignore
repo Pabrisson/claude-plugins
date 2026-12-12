@@ -1,0 +1,3 @@
+# media-generator: the cache is remade, the media, elements, styles, workspaces, ledger and settings stay
+.cache/
+.trash/

@@ -317,7 +317,8 @@ function amountOf(row, desc, est, rule) {
   if (/second/.test(row.unit)) return (est.duration ?? est.source_duration ?? rule.seconds ?? 5) + (rule.in && est.input === 'video' && !/output seconds only/.test(desc) ? est.source_duration ?? 0 : 0)
   // an input image's row (Qwen Image 3.0's, Seedream 5.5's, a reference image's) counts the images sent; a count a setting
   // gives (layers: the most asked, or the model's most when it decides)
-  if (/image/.test(row.unit)) return /, input\b|input image|reference image/i.test(desc) ? est.refs ?? est.images ?? 1 : rule.count ? (Number.isFinite(+est[rule.count]) ? +est[rule.count] : rule.max) : est.n ?? 1
+  // (a list counts its items: Nano Banana 3 Segment's objects, one image each)
+  if (/image/.test(row.unit)) return /, input\b|input image|reference image/i.test(desc) ? est.refs ?? est.images ?? 1 : rule.count ? (Array.isArray(est[rule.count]) ? est[rule.count].length : Number.isFinite(+est[rule.count]) ? +est[rule.count] : rule.max) : est.n ?? 1
   if (/million tokens/.test(row.unit) && rule.tokens === 'gpt') return gptTokens(desc, est) / 1e6
   if (/1000 char/.test(row.unit)) return chars / 1000
   if (/million tokens/.test(row.unit)) return (/input/i.test(desc) ? chars / 4 : 25 * (1.5 + chars / 14)) / 1e6
@@ -340,7 +341,7 @@ export function estimateKie(kind, m, est, rows = prices?.rows ?? {}) {
     const r = rows[d], q = amountOf(r, d, ctx, rule)
     usd += r.usd * q
     credits += r.credits * q
-    return /second/.test(r.unit) ? `${r.credits} credits/s × ${+q.toFixed(2)} s` : /image/.test(r.unit) ? `${r.credits} credits × ${q}${rule.count && !Number.isFinite(+ctx[rule.count]) ? ' at most' : ''}`
+    return /second/.test(r.unit) ? `${r.credits} credits/s × ${+q.toFixed(2)} s` : /image/.test(r.unit) ? `${r.credits} credits × ${q}${rule.count && !Array.isArray(ctx[rule.count]) && !Number.isFinite(+ctx[rule.count]) && rule.max > 1 ? ' at most' : ''}`
       : /million tokens/.test(r.unit) ? `${r.credits} credits per million tokens × ${Math.round(q * 1e6)}` : `${r.credits} credits ${r.unit}`
   })
   return { amount: Math.round(usd * 1e4) / 1e4, unit: 'usd', known: !rule.plus, credits: Math.round(credits * 100) / 100, detail: `${parts.join(' + ')} = ${Math.round(credits * 100) / 100} credits${rule.plus ? `, ${rule.plus}` : ''}` }
@@ -404,7 +405,9 @@ async function status(id) {
   const d = (await get(`/api/v1/jobs/recordInfo?taskId=${encodeURIComponent(id)}`)).data
   const result = (() => { try { return d.resultJson ? JSON.parse(d.resultJson) : d.response ?? {} } catch { return {} } })()
   // the last frame, when asked (return_last_frame)
+  // (Seedream's layers: each its name and box, in resultObject)
   return { status: STATUS[d.state] ?? d.state, urls: result.resultUrls ?? [], extra: result.lastFrameUrl ? { 'last-frame': result.lastFrameUrl } : {}, cost: d.creditsConsumed != null ? Math.round(d.creditsConsumed * USD * 1e4) / 1e4 : null,
+    layers: result.resultObject?.layers_data ?? null,
     credits: d.creditsConsumed ?? null, error: d.state === 'fail' ? `${d.failMsg || 'the generation failed'}${d.failCode ? ` (${d.failCode})` : ''}` : null }
 }
 // an image or a voice: its task followed here till its files
@@ -433,7 +436,9 @@ async function withOptions(m, input, options = {}) {
   for (const [k, v] of Object.entries(options)) {
     const o = list.find(x => x.key === k)
     if (!o || k === 'loop') continue
-    const value = o.transform === 'palette' ? palette(v) : o.type === 'file' ? await upload(v) : v
+    // (areas drawn are in the prompt already: Seedream's <bbox>)
+    if (o.type === 'boxes') continue
+    const value = o.transform === 'palette' ? palette(v) : o.type === 'file' ? await upload(v) : o.type === 'lines' ? lines(v) : v
     // a key inside an object of its input (GPT Image 2.6's svg.model)
     const at = (o.send ?? k).split('.'), last = at.pop()
     let box = input
@@ -442,6 +447,9 @@ async function withOptions(m, input, options = {}) {
   }
   return input
 }
+
+// a list one item a line (Nano Banana 3's objects to cut out, its layers' descriptions)
+export const lines = v => (Array.isArray(v) ? v : String(v).split('\n')).map(x => String(x).trim()).filter(Boolean)
 
 export default {
   id: 'kie',
@@ -477,7 +485,10 @@ export default {
         ? { resolution: m.resolutions, aspect_ratio: m.aspect_ratios, n: { min: 1, max: m.max_images ?? 1 }, references: m.references ?? 0, seed: !!m.seed, quality: m.quality ?? null, background: m.background ?? null, options: resolveOptions(m.options),
           // a painted area as a mask apart (its colors: white or black where it changes, or clear on black), a reference
           // video (Nano Banana 3), Grok's segments picked by their numbers
-          mask: m.mask ? { color: m.mask.color, alone: !!m.mask.alone, required: !!m.mask.required, not: m.mask.not ?? null } : null, video_ref: !!m.video_ref, segments: !!m.segments }
+          mask: m.mask ? { color: m.mask.color, alone: !!m.mask.alone, required: !!m.mask.required, not: m.mask.not ?? null, drop: m.mask.drop ?? [] } : null, video_ref: !!m.video_ref, segments: !!m.segments,
+          // a drawing laid over the first image apart (GPT Image 2.6's markup), the image with its object circled (Nano
+          // Banana 3 Segment), an image split into layers (Nano Banana 3, Seedream)
+          markup: !!m.markup, marked: !!m.marked, layers: !!m.layers }
         : kind === 'video'
           ? { resolution: m.resolutions, aspect_ratio: m.aspect_ratios, duration: m.durations, frames: m.frames ?? [], references: m.references ?? null, audio: !!m.sound, seed: !!m.seed,
             creativity: false, factor: !!m.upscale, factors: m.upscale?.factors ?? null, min_pixels: null, mix: !!m.mix, follow: !!m.follow, videos: m.videos ?? 0, audios: m.audios ?? 0,
@@ -500,7 +511,7 @@ export default {
 
   estimate: (kind, m, req) => estimateKie(kind, m, req),
 
-  async image({ model, prompt, refs = [], n, resolution, aspect_ratio, quality, background, seed, options, mask, video_ref, segments }, { progress } = {}) {
+  async image({ model, prompt, refs = [], n, resolution, aspect_ratio, quality, background, seed, options, mask, video_ref, segments, markup, marked }, { progress } = {}) {
     const m = entry('image', model)
     // Grok's Segment Edit: the segments of its Segment Map task by their numbers, the image not sent again
     const task = segments
@@ -519,12 +530,19 @@ export default {
           Object.assign(input, m.mask.set ?? {})
           for (const k of m.mask.drop ?? []) delete input[k]
         }
-        // a reference video's file (its link is an option)
+        // a reference video's file (its link is an option); a drawing over the first image, apart; the image with its
+        // object circled
         if (video_ref) input[m.video_ref.key] = await upload(video_ref)
+        if (markup) input[m.markup.key] = await upload(markup)
+        if (marked) input[m.marked.key] = await upload(marked)
+        // (the object circled stands for the objects named: none named, no default sent beside it)
+        if (marked && m.marked.instead_of && !options?.[m.marked.instead_of]) delete input[m.marked.instead_of]
         return create(name, await withOptions(m, input, options), progress)
       })()
     const s = await finish(task, progress)
-    return { files: await Promise.all(s.urls.map(async u => ({ data: await download(u), type: `image/${extOf(u).replace('jpg', 'jpeg') || 'png'}` }))), cost: s.cost }
+    return { files: await Promise.all(s.urls.map(async u => ({ data: await download(u), type: `image/${extOf(u).replace('jpg', 'jpeg') || 'png'}` }))), cost: s.cost, task,
+      // (Seedream's layers, each beside its file: its name)
+      ...(s.layers ? { layers: s.urls.map((u, i) => s.layers.find(l => l.url === u) ?? s.layers[i] ?? null) } : {}) }
   },
 
   // Grok's Segment Map (free): the image's segments, each its mask, name and number, and the task Segment Edit takes

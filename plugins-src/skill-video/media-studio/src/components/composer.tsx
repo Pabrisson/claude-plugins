@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { SquareDashedIcon, SquareIcon } from "lucide-react"
 import { ChevronRightIcon, CopyIcon, EllipsisVerticalIcon, EraserIcon, FilmIcon, LanguagesIcon, ListVideoIcon, LoaderCircleIcon, MessagesSquareIcon, MicIcon, MinusIcon, PencilLineIcon, PlusIcon, SparklesIcon, TimerIcon, TypeIcon, Volume2Icon, VolumeXIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
@@ -14,6 +15,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Slider } from "@/components/ui/slider"
+import { Switch } from "@/components/ui/switch"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { ObjectsField } from "@/components/objects"
 import {
   api,
   bareModel,
@@ -105,6 +109,8 @@ export function modelsFor(tool: Tool, kind: Kind, models: Model[]) {
     return { recommended, others: also }
   // music, sounds and their edits run on the models they name; Voice on any voice
   if (kind === "audio" && tool.id !== "voice") return { recommended, others: also }
+  // a tool that splits into layers or cuts out runs on the models it names; no other tool lists one
+  if (kind === "image" && recommended.length && recommended.every((m) => m.params.layers || m.params.marked)) return { recommended, others: also }
   // an image tool's forced settings (Remove background's transparency, Upscale's 4K) only on the models that have them
   const can = (m: Model) =>
     (!tool.params?.background || (m.params.background ?? []).includes(String(tool.params.background))) &&
@@ -115,7 +121,7 @@ export function modelsFor(tool: Tool, kind: Kind, models: Model[]) {
       : kind === "image"
         ? // a create tool takes the models that make an image from words (an upscaler or a cut-out needs one), an edit tool those that take one;
           // a model that only changes a painted area (Ideogram V3 Edit) only where one is painted (Inpaint)
-          (tool.mode === "create" ? m.role !== "edit" : m.role !== "create") && can(m) && (!m.params.mask?.required || !!tool.mask_template)
+          (tool.mode === "create" ? m.role !== "edit" : m.role !== "create") && can(m) && (!m.params.mask?.required || !!tool.mask_template) && !m.params.layers && !m.params.marked
         : m.role === "speech"
   return { recommended, others: [...also, ...models.filter((m) => ok(m) && !recommended.includes(m) && !also.includes(m))] }
 }
@@ -242,7 +248,19 @@ export function Composer({
   const asked = (value.params.options ?? {}) as Record<string, unknown>
   const masked = kind === "image" && !!tool.mask_template && ((!!mp?.segments && !!value.params.segments) || (!!mp?.mask && !!value.inputs.matte?.length
     && !(mp.mask.alone && value.inputs.references?.length) && !Object.entries(mp.mask.not ?? {}).some(([k, vs]) => vs.includes(String(asked[k] ?? "")))))
-  const promptTool = keyframe ? { ...tool, template: tool.keyframe!.apply } : masked ? { ...tool, template: tool.mask_template!, inputs: tool.inputs.filter((i) => i.kind !== "mask") } : tool
+  // a drawing apart (GPT Image 2.6's markup, Nano Banana 3 Segment's circled object): the drawn copy not named, as the
+  // engine sends it
+  const drawn = kind === "image" ? tool.inputs.find((i) => i.kind === "sketch" && value.inputs[i.key]?.length) : undefined
+  const apart = !!drawn && ((!!mp?.markup && !!drawn.overlay && !!value.inputs[drawn.overlay]?.length) || !!mp?.marked)
+  const baseTool = keyframe ? { ...tool, template: tool.keyframe!.apply } : masked ? { ...tool, template: tool.mask_template!, inputs: tool.inputs.filter((i) => i.kind !== "mask") } : tool
+  const promptTool = apart ? { ...baseTool, template: baseTool.template.replaceAll(`{${drawn!.key}}`, "") + (mp?.markup && drawn!.markup ? ` ${drawn!.markup}` : ""), inputs: baseTool.inputs.filter((i) => i !== drawn) } : baseTool
+  // the background asked (Auto, Transparent, Opaque) on a model that has more than one, unless the tool sets it (Remove
+  // background) or a painted area goes apart without it (Nano Banana 3)
+  const backgrounds = kind === "image" && !tool.params?.background && (mp?.background?.length ?? 0) > 1 && !(masked && mp?.mask?.drop?.includes("background")) ? mp!.background! : null
+  const transparent = !!backgrounds && value.params.background === "transparent"
+  // split into layers once made: the router's split models, on a tool that makes a picture (not a GIF nor an SVG)
+  const splitModels = useMemo(() => models.filter((m) => m.params.layers), [models])
+  const splittable = kind === "image" && tool.layers !== false && splitModels.length > 0 && !/^(gif|svg)$/i.test(String(asked.output_format ?? ""))
 
   // the prompt sent: the tool's template filled with its fields and the user's words, or the agent's prompt (a draft)
   // with the user's words after it
@@ -294,7 +312,7 @@ export function Composer({
   const ownInputs = Object.fromEntries(Object.entries(value.inputs).filter(([k]) => k !== "keyframe" && shown(tool.inputs.find((i) => i.key === k)?.when) && (!["mid_frames", "speaker_masks", "video_ref", "ref_videos", "ref_audios", "ref_voices"].includes(k) || [...modelInputs, ...refInputs].some((i) => i.key === k) || (k === "mid_frames" && strip))))
   const ownParams = Object.fromEntries(Object.entries(value.params).filter(([k]) => k !== "keyframe_video" && (k !== "frame" || lipFrame) && (k !== "dialogue" || !!dialogue) && (k !== "shots" || !!shots)
     && (k !== "mid_times" || !!mp?.mid_frames?.timed) && (k !== "draft_of" || !!draftOf) && (k !== "lines" || speaks) && (k !== "voice_names" || refInputs.some((i) => i.key === "ref_voices"))
-    && (k !== "segments" || (!!mp?.segments && !!tool.mask_template))))
+    && (k !== "segments" || (!!mp?.segments && !!tool.mask_template)) && (k !== "background" || !!backgrounds) && (k !== "layers" || splittable)))
   // a model's options only in the mode they go with (Eleven Music's Length in Describe), or with another option's value
   // (GPT Image 2.6's GIF frames with its GIF): the others hidden, not sent
   const optionShown = (o: ModelOption) =>
@@ -304,12 +322,17 @@ export function Composer({
       const other = model?.params.options?.find((x) => x.key === k)
       return !other || String(asked[k] ?? other.default ?? "") === v
     })
+  // (a transparent background comes as PNG or WebP: no JPEG then)
+  const jpeg = (v: unknown) => /^jpe?g$/i.test(String(typeof v === "object" && v ? (v as { value: unknown }).value : v))
   const shownModel = useMemo(
-    () => (model?.params.options?.some((o) => o.when) ? { ...model, params: { ...model.params, options: model.params.options.filter(optionShown) } } : model),
+    () => {
+      const m = model?.params.options?.some((o) => o.when) ? { ...model, params: { ...model.params, options: model.params.options.filter(optionShown) } } : model
+      return m && transparent ? { ...m, params: { ...m.params, options: m.params.options?.map((o) => (o.key === "output_format" && o.values ? { ...o, values: o.values.filter((v) => !jpeg(v)) } : o)) } } : m
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [model, value.fields, value.params.options]
+    [model, value.fields, value.params.options, transparent]
   )
-  const hiddenOptions = (model?.params.options ?? []).filter((o) => !optionShown(o)).map((o) => o.key)
+  const hiddenOptions = [...(model?.params.options ?? []).filter((o) => !optionShown(o)).map((o) => o.key), ...(transparent && jpeg(asked.output_format) ? ["output_format"] : [])]
   if (hiddenOptions.length && ownParams.options) ownParams.options = Object.fromEntries(Object.entries(ownParams.options as Record<string, unknown>).filter(([k]) => !hiddenOptions.includes(k)))
   // a field of another mode stays here, not sent; ElevenLabs sings in no singer of the Library, takes no Suno split
   const sentFields = Object.fromEntries(
@@ -341,7 +364,7 @@ export function Composer({
   const blocker = missing
     ? missing.kind === "mask" || missing.kind === "sketch" ? own(missing.label) : t("Add {what}", { what: own(missing.label).toLowerCase() })
     : unpicked
-      ? unpicked.type === "element" ? (unpicked.label === "With" ? t("Pick an element") : t("Pick a {what}", { what: own(unpicked.label).toLowerCase() })) : t("Fill {what}", { what: own(unpicked.label).toLowerCase() })
+      ? unpicked.type === "element" ? (unpicked.label === "With" ? t("Pick an element") : t("Pick a {what}", { what: own(unpicked.label).toLowerCase() })) : unpicked.type === "segments" ? t("Pick the objects") : t("Fill {what}", { what: own(unpicked.label).toLowerCase() })
     : keyframing && tool.keyframe!.required && !keyframe
       ? t("Make the keyframe first")
     : overRefs > 0 && model
@@ -364,7 +387,7 @@ export function Composer({
       ? t("{n} frames at most at {s} s", { n: cap, s: seconds })
       : strip && mp?.mid_frames?.timed && (value.inputs.mid_frames?.length ?? 0) > 0 && (value.inputs.mid_frames ?? []).some((_, i) => !(((value.params.mid_times as number[] | undefined)?.[i] ?? 0) > 0))
       ? t("Time each middle frame")
-      : !eleven && !local && words && !((whole || custom) && !value.raw ? value.intent.trim() : prompt) && tool.id !== "upscale" && !lines.some((l) => l.text.trim())
+      : !eleven && !local && words && tool.words !== "optional" && !((whole || custom) && !value.raw ? value.intent.trim() : prompt) && tool.id !== "upscale" && !lines.some((l) => l.text.trim())
       ? kind === "audio" ? (tool.id === "voice" ? t("Write the text") : t("Describe it")) : t("Write a prompt")
       : direct && !value.params.voice
         ? t("Pick a voice")
@@ -714,6 +737,8 @@ export function Composer({
                 </div>
               ) : tool.id === "translate" && f.key === "quality" ? (
                 <DubModels key={f.key} spec={spec} value={value.fields.quality ?? "dubbing_v1"} ready={!missing && !!value.fields.to} onChange={(q) => set({ fields: { ...value.fields, quality: q } })} />
+              ) : f.type === "segments" ? (
+                <ObjectsField key={f.key} field={f} image={value.inputs.image?.[0]} value={value.fields[f.key]} onChange={(v) => set({ fields: { ...value.fields, [f.key]: v } })} />
               ) : f.type === "singer" ? (
                 <SingerField key={f.key} field={f} value={value.fields[f.key]} elements={state.elements ?? []} onChange={(v) => set({ fields: { ...value.fields, [f.key]: v } })} />
               ) : f.type === "lines" ? (
@@ -858,7 +883,7 @@ export function Composer({
             {/* the user's own words, with the tool's files */}
             {(takesWords || slotTool.inputs.length > 0) && !dialogue && !shots && !draftOf && (
               <div>
-                <Label hint={direct && model?.params.max_chars ? t("{n} / {max} characters", { n: value.intent.length.toLocaleString(locale()), max: model.params.max_chars.toLocaleString(locale()) }) : whole ? undefined : custom ? t("added to the tool's prompt") : t("optional, added to the tool's prompt")}>{kind === "audio" ? (tool.id === "voice" ? t("Text to speak") : t("What it sounds like")) : whole ? t("Prompt") : t("Your words")}</Label>
+                <Label hint={direct && model?.params.max_chars ? t("{n} / {max} characters", { n: value.intent.length.toLocaleString(locale()), max: model.params.max_chars.toLocaleString(locale()) }) : tool.words === "optional" ? t("optional, what to take apart") : whole ? undefined : custom ? t("added to the tool's prompt") : t("optional, added to the tool's prompt")}>{kind === "audio" ? (tool.id === "voice" ? t("Text to speak") : t("What it sounds like")) : whole ? t("Prompt") : t("Your words")}</Label>
                 <InputGroup className="h-auto flex-col rounded-xl bg-input/20 has-[[data-slot=input-group-control]:focus-visible]:border-space/60 has-[[data-slot=input-group-control]:focus-visible]:ring-space/20">
                   {takesWords && kind === "audio" && (
                     <InputGroupTextarea
@@ -954,6 +979,9 @@ export function Composer({
             // settings a tool's own panel sets: Extend's length and ratio (its source's), Expand's ratio (its frame's)
             own={[...(extend ? ["duration", "aspect_ratio"] : expand || sheets ? ["aspect_ratio"] : []), ...(shots ? ["duration"] : []), ...(dialogue ? ["voice"] : [])]}
             cloning={(value.inputs.voice_clips?.length ?? 0) > 0 || String(value.params.voice ?? "").startsWith("@")}
+            backgrounds={backgrounds}
+            split={splittable ? splitModels : null}
+            image={value.inputs.image?.[0]}
           />
         )}
 
@@ -1112,6 +1140,46 @@ function Batch({ value, onChange }: { value: number; onChange: (n: number) => vo
   )
 }
 
+// a background's words (the value sent stays the model's own)
+const BACKGROUND: Record<string, string> = { auto: t("Auto"), transparent: t("Transparent"), opaque: t("Opaque") }
+
+// split into layers once made: the split's model and its own settings (how many layers, each described), a job after
+// the image, priced with it
+type SplitValue = { model: string; options?: Record<string, unknown> }
+const SPLIT_OPTIONS = ["num_layers", "layer_prompts", "max_images", "text_recognition"]
+function SplitLayers({ models, value, onChange }: { models: Model[]; value?: SplitValue; onChange: (v: SplitValue | undefined) => void }) {
+  const m = models.find((x) => x.id === value?.model) ?? models[0]
+  const options = (m.params.options ?? []).filter((o) => SPLIT_OPTIONS.includes(o.key))
+  return (
+    <div>
+      <label className="flex min-w-0 cursor-pointer items-start justify-between gap-3">
+        <span className="min-w-0">
+          <span className="block text-xs font-semibold tracking-wider text-foreground/70 uppercase">{t("Split into layers")}</span>
+          <span className="block text-xs text-muted-foreground">{t("then each element on a layer of its own, to hide, move or make again alone")}</span>
+        </span>
+        <Switch checked={!!value} onCheckedChange={(c) => onChange(c ? { model: m.id } : undefined)} aria-label={t("Split into layers")} className="mt-0.5" />
+      </label>
+      {value && (
+        <div className="mt-3 flex flex-col gap-3 border-l-2 border-space/30 pl-3">
+          <Select value={m.id} onValueChange={(id) => onChange({ model: id })}>
+            <SelectTrigger className="w-full" aria-label={t("Layers model")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {models.map((x) => (
+                <SelectItem key={x.id} value={x.id}>
+                  {x.name.replace(/^[^:]+:\s*/, "")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {options.length ? <ModelOptions options={options} value={value.options ?? {}} onChange={(o) => onChange({ model: m.id, ...(o ? { options: o } : {}) })} /> : null}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // a quality's words (the value sent stays the model's own)
 const QUALITY: Record<string, string> = { auto: t("auto"), low: t("low"), medium: t("medium"), high: t("high"), xhigh: t("xhigh"), max: t("max") }
 
@@ -1131,6 +1199,9 @@ function ModelBlock({
   onOpenModels,
   own = [],
   why,
+  backgrounds,
+  split,
+  image,
 }: {
   kind: Kind
   recommended: Model[]
@@ -1146,6 +1217,9 @@ function ModelBlock({
   onOpenModels: () => void
   own?: string[]
   why: Record<string, string>
+  backgrounds?: string[] | null
+  split?: Model[] | null
+  image?: string
 }) {
   const p = model.params, put = (k: string, v: unknown) => onParams({ ...params, [k]: v })
   // the model's options shown from the start: closed only by hand
@@ -1212,6 +1286,20 @@ function ModelBlock({
         </div>
       ) : null}
 
+      {backgrounds ? (
+        <div>
+          <Label hint={params.background === "transparent" ? t("PNG or WebP, the rest clear") : undefined}>{t("Background")}</Label>
+          <Chips
+            options={backgrounds}
+            value={pick(backgrounds, params.background as string, "auto")}
+            label={(b) => BACKGROUND[b] ?? b}
+            icon={(b) => (b === "transparent" ? <SquareDashedIcon /> : b === "opaque" ? <SquareIcon /> : valueIcon(b))}
+            onChange={(b) => put("background", b === "auto" ? undefined : b)}
+          />
+        </div>
+      ) : null}
+      {split?.length ? <SplitLayers models={split} value={params.layers as SplitValue | undefined} onChange={(v) => put("layers", v)} /> : null}
+
       {kind === "video" && p.audio ? (
         <div>
           <Label>{t("Sound")}</Label>
@@ -1233,7 +1321,7 @@ function ModelBlock({
             )}
           </summary>
           <div className="mt-3 flex flex-col gap-4">
-            {p.options?.length ? <ModelOptions options={p.options} value={(params.options as Record<string, unknown>) ?? {}} onChange={(o) => put("options", o)} /> : null}
+            {p.options?.length ? <ModelOptions options={p.options} value={(params.options as Record<string, unknown>) ?? {}} onChange={(o) => put("options", o)} image={image} /> : null}
             {p.quality?.length ? (
               <div>
                 <Label>{t("Quality")}</Label>

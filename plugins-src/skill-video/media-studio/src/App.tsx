@@ -258,6 +258,11 @@ function Dashboard() {
       window.location.hash = "library/elements"
       return
     }
+    // an image split into layers: Split into layers with it
+    if (b === "layers") {
+      setCompose((c) => ({ ...c, image: { ...blank("image", "layers"), inputs: { image: [file] } } }))
+      return setPage("image")
+    }
     // a song's own tools, the clip given
     if (b === "extend-music" || b === "cover" || b === "stems") {
       setCompose((c) => ({ ...c, audio: { ...blank("audio", b), inputs: { clip: [file] } } }))

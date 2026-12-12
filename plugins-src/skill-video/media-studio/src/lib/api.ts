@@ -6,7 +6,7 @@ export type Page = Kind | "workspace" | "library" | "credits" | "settings"
 
 export type Input = {
   key: string
-  kind: "image" | "video" | "audio" | "sketch" | "mask" | "matte" | "media"
+  kind: "image" | "video" | "audio" | "sketch" | "mask" | "matte" | "media" | "overlay"
   label: string
   optional?: boolean
   multiple?: boolean
@@ -14,6 +14,10 @@ export type Input = {
   // painted area in black and white, never sent (an inpaint lays the result back on the original with it)
   field?: string
   matte?: string
+  // a sketch: the input that keeps its strokes alone on a clear picture, sent only as a model's markup (GPT Image 2.6)
+  overlay?: string
+  // and the prompt's words for them then, in place of its phrase
+  markup?: string
   // how the prompt names its images, {} their place (« images 2 to 3 »): nothing without a file
   phrase?: string
   // shown only while the tool's fields have these values (Music's references in Describe)
@@ -39,7 +43,8 @@ export type Field = {
   // Suno's alone (Stems' split): not shown on an ElevenLabs model
   suno?: boolean
   // lines: words on several lines (lyrics); singer: a voice of the Library made a Suno singer
-  type: "choice" | "text" | "number" | "color" | "select" | "multi" | "light" | "margin" | "style" | "sheets" | "element" | "camera" | "recolors" | "lines" | "singer"
+  // segments: objects Kie finds on the tool's image (Grok, free), picked by their numbers
+  type: "choice" | "text" | "number" | "color" | "select" | "multi" | "light" | "margin" | "style" | "sheets" | "element" | "camera" | "recolors" | "lines" | "singer" | "segments"
   options?: Option[]
   // how a value reads in the template ("shot on {}"): an empty one leaves nothing
   phrase?: string
@@ -90,6 +95,10 @@ export type Tool = {
   // what a music or sound tool asks its router (Suno's task); hidden: run from the viewer, never in the tool list
   action?: string
   hidden?: boolean
+  // false: it makes no picture to split into layers (Upscale, Remove background, the splits and cut-outs)
+  layers?: boolean
+  // its words may stay empty: the model finds what to take apart itself (Split into layers, Cut out objects)
+  words?: "optional"
   // the routers it runs on, when not both
   routers?: string[]
   // setups that fill several fields at once
@@ -170,9 +179,14 @@ export type Model = {
     // (Kie) the painted area as a mask apart: its colors, with one image only (Qwen), its only way (Ideogram V3 Edit),
     // not in some formats (GPT Image's GIF and SVG); a reference video (Nano Banana 3); Grok's segments; Gemini Omni
     // 1.2's own Extend; OmniHuman's detection of who is in a photo
-    mask?: { color: string; alone: boolean; required: boolean; not: Record<string, string[]> | null } | null
+    mask?: { color: string; alone: boolean; required: boolean; not: Record<string, string[]> | null; drop?: string[] } | null
     video_ref?: boolean
     segments?: boolean
+    // a drawing over the first image apart (GPT Image 2.6's markup), the image with its object circled (Nano Banana 3
+    // Segment), an image split into layers (Nano Banana 3, Seedream)
+    markup?: boolean
+    marked?: boolean
+    layers?: boolean
     extend?: { resolutions: string[]; durations: number[]; references: number } | null
     detect?: boolean
   }
@@ -181,7 +195,8 @@ export type OptionValue = string | number | { value: string | number; label: str
 export type ModelOption = {
   key: string
   label: string
-  type: "slider" | "number" | "switch" | "choice" | "select" | "text" | "file"
+  // lines: one item a line (Nano Banana 3's objects, its layers described); boxes: areas drawn on the tool's image
+  type: "slider" | "number" | "switch" | "choice" | "select" | "text" | "file" | "lines" | "boxes"
   min?: number
   max?: number
   step?: number
@@ -232,8 +247,11 @@ export type Job = {
   inputs?: Record<string, string[]>
   raw_prompt?: string
   raw?: boolean
-  // a References sheet made after the first of its set, matched to its image
+  // a References sheet made after the first of its set, matched to its image; a split made after its image
   after?: string
+  // an image split into layers: its canvas, its layers the bottom one first, each its versions and the one used, shown
+  // or not, moved and scaled; rev changes with the picture (out.png)
+  stack?: Stack
   // the workspaces it is in
   workspaces?: string[]
   // where it goes on a timeline once done: a Bridge shot into a cut, a take in place of a clip, a new shot by it
@@ -247,6 +265,10 @@ export type Job = {
   // ElevenLabs' voices designed or remixed: each preview's file and the id that keeps it
   voices?: { file: string; generated_voice_id: string }[]
 }
+export type Layer = { id: number; name: string; box: [number, number, number, number] | null; files: string[]; use: number; shown: boolean; x: number; y: number; scale: number }
+export type Stack = { canvas: [number, number]; layers: Layer[]; rev?: number }
+// a split's layers changed: which show, which version each uses, their place and size, their order (bottom first)
+export type StackChange = { order?: number[]; layers?: Partial<Layer>[] }
 // where a result goes on a timeline once done: into the cut at `at` (a Bridge shot, a voice at the playhead), or by
 // the clip it replaces: in its place at its length (a take), at the result's length (whole), in place of the stretch
 // of it from its file's second `from` to `to` or its end (from: `at` is that stretch's start on the timeline), right
@@ -443,6 +465,7 @@ export const api = {
   import: (path: string) => post<{ id: string; kind: Kind }>("/api/import", { path }),
   media: (id: string, action: "favorite" | "delete") =>
     post<{ ok: true }>(`/api/media/${id}/${action}`, {}),
+  layers: (id: string, change: StackChange) => post<Stack>(`/api/media/${id}/layers`, change),
   settings: (s: Partial<Settings>) => post<Settings>("/api/settings", s),
   fake: (on: boolean) => post<State["fake"]>("/api/fake", { on }),
   voices: () => call<Voice[] | { voices: Voice[] }>("/api/voices"),
@@ -541,7 +564,7 @@ export const defaultKeys = (kind: Kind, t: Tool) => [`${kind}/${t.id}`, `${kind}
 // a model id without its router (kie:google/x → google/x): a default set on one router runs on the other when it has it
 export const bareModel = (id: string) => id.replace(/^(kie|openrouter|elevenlabs):/, "")
 
-export const isLocal = (tool: Tool) => ["reframe", "fps", "hdr", "depth", "matte"].includes(tool.local ?? "")
+export const isLocal = (tool: Tool) => ["reframe", "fps", "hdr", "depth", "matte", "cutout"].includes(tool.local ?? "")
 
 // the user writes the whole prompt (Custom, speech): its template is their words, a style at most after them
 export const ownPrompt = (tool: Tool) => tool.template.replace(" {style}", "") === "{prompt}"

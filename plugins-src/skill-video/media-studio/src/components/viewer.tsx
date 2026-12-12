@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react"
-import { AudioLinesIcon, CaptionsIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClapperboardIcon, Columns2Icon, CopyIcon, DownloadIcon, ExternalLinkIcon, FileAudioIcon, FolderKanbanIcon, PauseIcon, PianoIcon, PlayIcon, StarIcon, Trash2Icon, UserRoundPlusIcon } from "lucide-react"
+import { AudioLinesIcon, CaptionsIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClapperboardIcon, Columns2Icon, CopyIcon, DownloadIcon, ExternalLinkIcon, FileAudioIcon, FolderKanbanIcon, LayersIcon, PauseIcon, PianoIcon, PlayIcon, StarIcon, Trash2Icon, UserRoundPlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import { cn } from "cn"
 
@@ -18,6 +18,7 @@ import { ModelLogo } from "@/components/model-logo"
 import { BRIDGES, costOf, DeleteDialog, HINTS, REMIX, SEND, sendToEdit, SONG, type Bridge, FINAL, isDraft } from "@/components/results"
 import { CompareDialog, secs } from "@/components/compare"
 import { useZoom, ZoomBadge } from "@/components/zoom"
+import { CHECKER, LayersList, LayersStage, pictureUrl, useImageTools, useStack } from "@/components/layers"
 
 // the settings a result was made with, in words
 const PARAMS: Record<string, [string, (v: unknown) => string]> = {
@@ -31,6 +32,10 @@ const PARAMS: Record<string, [string, (v: unknown) => string]> = {
   seed: [t("Seed"), String],
   mid_times: [t("Middle frames at"), (v) => (v as number[]).map((x) => `${x} s`).join(", ")],
   draft_of: [t("Final of the draft"), String],
+  background: [t("Background"), String],
+  // a layer made again: which one of which split; a picture split when made: by which model
+  layer_of: [t("Layer made again"), (v) => t("layer {id} of {job}", { id: (v as { id: number }).id, job: (v as { job: string }).job })],
+  layers: [t("Split into layers"), (v) => String((v as { model?: string }).model ?? t("Auto")).replace(/^[^:]+:/, "")],
 }
 // a model's option as the Settings list shows it: on / off, else its value
 const optionText = (v: unknown) => (v === true ? t("on") : v === false ? t("off") : String(v))
@@ -91,11 +96,14 @@ export function Viewer({
   const onZoomKey = (f: (k: string) => boolean) => {
     zoomKey.current = f
   }
+  // Escape lets go of a layer picked in a split before it closes the viewer
+  const escKey = useRef<(() => boolean) | null>(null)
   return (
     <Dialog open={!!job} onOpenChange={(o) => !o && onId(null)}>
       {job && (
         <DialogContent
           className="flex h-[min(900px,calc(100vh-2rem))] w-[calc(100vw-2rem)] max-w-none gap-0 overflow-hidden p-0 sm:max-w-[min(1440px,calc(100vw-2rem))]"
+          onEscapeKeyDown={(e) => escKey.current?.() && e.preventDefault()}
           onKeyDown={(e) => {
             const target = e.target as HTMLElement
             if (target.closest("input, textarea") || zoomKey.current?.(e.key) || target.closest("video, audio")) return
@@ -103,7 +111,7 @@ export function Viewer({
             if (e.key === "ArrowRight") go(1)
           }}
         >
-          <Body key={job.id} job={job} jobs={jobs} home={home} per1000={per1000} prev={i > 0 ? () => go(-1) : null} next={i < jobs.length - 1 ? () => go(1) : null} onBridge={(b, f) => (onId(null), onBridge(b, job, f))} onClose={() => onId(null)} onZoomKey={onZoomKey} />
+          <Body key={job.id} job={job} jobs={jobs} home={home} per1000={per1000} prev={i > 0 ? () => go(-1) : null} next={i < jobs.length - 1 ? () => go(1) : null} onBridge={(b, f) => (onId(null), onBridge(b, job, f))} onClose={() => onId(null)} onZoomKey={onZoomKey} onOpen={onId} onEsc={(f) => (escKey.current = f)} />
         </DialogContent>
       )}
     </Dialog>
@@ -152,6 +160,8 @@ function Body({
   onBridge,
   onClose,
   onZoomKey,
+  onOpen,
+  onEsc,
 }: {
   job: Job
   jobs: Job[]
@@ -162,6 +172,8 @@ function Body({
   onBridge: (b: Bridge, file: string) => void
   onClose: () => void
   onZoomKey: (f: (k: string) => boolean) => void
+  onOpen: (id: string) => void
+  onEsc: (f: () => boolean) => void
 }) {
   const [out, setOut] = useState(0)
   const [confirm, setConfirm] = useState(false)
@@ -201,6 +213,17 @@ function Body({
     )
   }
   const failed = job.status === "failed"
+  // a split: its layers live on the stage, one picked to move or scale; an image's own split, or the tool to make one
+  // (Kie's, when the router has it)
+  const [stack, changeStack] = useStack(job)
+  const [layer, setLayer] = useState<number | null>(null)
+  // (in braces: the registered function returned would be taken as the effect's cleanup, run at every render)
+  useEffect(() => {
+    onEsc(() => layer != null && (setLayer(null), true))
+  })
+  const imageTools = useImageTools(k === "image" && !failed)
+  const split = k === "image" && !job.stack ? jobs.find((j) => j.tool === "layers" && j.after === job.id) : undefined
+  const canSplit = !!imageTools?.some((x) => x.id === "layers")
   // a voice ElevenLabs designed or remixed (Design a voice, Remix a voice): kept under a name, free
   const designed = job.voices?.some((v) => v.file === name)
   const [keeping, setKeeping] = useState<string | null>(null)
@@ -244,6 +267,7 @@ function Body({
     // Make a voice only on speech (a song makes a singer instead)
     ...(failed || !k ? [] : (BRIDGES[k] ?? []).filter((x) => !(k === "audio" && x.b === "element" && !["voice", "change-voice", "isolate-voice", "translate", "import"].includes(job.tool))).map((x) => (x.b === "timeline" && ws.shots[file!] ? { ...x, label: t("{shot} on the timeline", { shot: ws.shots[file!] }), hint: t("Show it in the timeline"), run: () => onBridge("shot", file!) } : { ...x, run: () => onBridge(x.b, file!) }))),
     ...(failed || !file ? [] : [{ ...SEND, run: () => sendToEdit(file) }]),
+    ...(failed || k !== "image" || job.stack ? [] : split ? [{ label: t("Layers"), icon: LayersIcon, hint: t("Open its layers"), run: () => onOpen(split.id) }] : canSplit ? [{ label: t("Split into layers"), icon: LayersIcon, hint: t("Each element on a layer of its own"), run: () => onBridge("layers", file!) }] : []),
     // a sound's music tools (Kie), Stems on a song Suno made; a take's extras; a stem's notes
     ...(failed || k !== "audio" || job.provider !== "kie" ? [] : SONG.filter((x) => !x.suno || take).map((x) => ({ ...x, run: () => onBridge(x.b, file!) }))),
     ...(failed || !take ? [] : [...EXTRAS.map((x) => ({ ...x, run: () => runExtra(extraSpec(x.tool, file!), x.label) })), { label: t("Make a singer"), icon: UserRoundPlusIcon, hint: t("Its voice and style in the Library, for Music"), run: openSinger }]),
@@ -256,7 +280,7 @@ function Body({
   const stats = [
     { label: t("Cost"), value: costOf(job, per1000), cost: job.provider !== "local" && !failed },
     { label: t("Router"), value: MADE_BY[job.provider] ?? job.provider },
-    facts.w ? { label: k === "video" ? t("Frame") : t("Size"), value: `${facts.w} × ${facts.h}` } : null,
+    stack ? { label: t("Size"), value: `${stack.canvas[0]} × ${stack.canvas[1]}` } : facts.w ? { label: k === "video" ? t("Frame") : t("Size"), value: `${facts.w} × ${facts.h}` } : null,
     facts.length ? { label: t("Length"), value: `${one(facts.length)} s` } : null,
     ext ? { label: t("File"), value: `${ext}${facts.size ? ` · ${bytes(facts.size)}` : ""}` } : null,
     made ? { label: t("Made in"), value: made } : null,
@@ -279,7 +303,7 @@ function Body({
                 <Columns2Icon data-icon="inline-start" /> {t("Compare")}
               </Button>
               <Button variant="secondary" size="icon-sm" asChild className="bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-sm hover:bg-white/20">
-                <a href={fileUrl(file)} target="_blank" rel="noreferrer" aria-label={t("Open in a new tab")} title={t("Open in a new tab")}>
+                <a href={pictureUrl(job, file)} target="_blank" rel="noreferrer" aria-label={t("Open in a new tab")} title={t("Open in a new tab")}>
                   <ExternalLinkIcon />
                 </a>
               </Button>
@@ -288,18 +312,16 @@ function Body({
         </div>
         <div
           ref={setStage}
-          data-zoom={(!failed && (k === "image" || (k === "video" && !facts.unplayable))) || undefined}
-          onPointerDown={zoom.down}
-          onPointerMove={zoom.move}
-          onPointerUp={zoom.up}
-          onPointerCancel={zoom.up}
-          onDoubleClick={zoom.double}
+          data-zoom={(!failed && !stack && (k === "image" || (k === "video" && !facts.unplayable))) || undefined}
+          {...(stack ? {} : { onPointerDown: zoom.down, onPointerMove: zoom.move, onPointerUp: zoom.up, onPointerCancel: zoom.up, onDoubleClick: zoom.double })}
           className={cn("relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-6 pt-14", zoom.zoomed && "cursor-grab touch-none select-none active:cursor-grabbing")}
         >
           {failed ? (
             <p className="max-w-md text-center text-sm text-destructive">{plain(job.error ?? t("Failed"))}</p>
+          ) : stack ? (
+            <LayersStage job={job} home={home} stack={stack} selected={layer} onSelect={setLayer} onChange={changeStack} />
           ) : k === "image" ? (
-            <img src={fileUrl(file!)} alt={job.prompt} draggable={false} style={zoom.style} onLoad={(e) => setFacts({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} className="max-h-full max-w-full rounded-lg object-contain" />
+            <img src={fileUrl(file!)} alt={job.prompt} draggable={false} style={zoom.style} onLoad={(e) => setFacts({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} className={cn("max-h-full max-w-full rounded-lg object-contain", CHECKER)} />
           ) : k === "video" && facts.unplayable ? (
             <p className="max-w-sm text-center text-sm text-white/70">
               {t("The browser cannot show this {ext} file (ProRes keeps the transparency for editing software). Download it, or pick the other result to preview it.", { ext: ext ?? "" })}
@@ -315,7 +337,7 @@ function Body({
               onLoadedMetadata={(e) => setFacts({ w: e.currentTarget.videoWidth, h: e.currentTarget.videoHeight, length: e.currentTarget.duration })}
               onError={() => setFacts({ unplayable: true })}
               style={zoom.style}
-              className="max-h-full max-w-full rounded-lg bg-[repeating-conic-gradient(#222_0_25%,#2c2c2c_0_50%)] bg-size-[24px_24px]"
+              className={cn("max-h-full max-w-full rounded-lg", CHECKER)}
             />
           ) : k === "other" ? (
             <pre className={cn("max-h-full w-full max-w-2xl overflow-auto rounded-lg bg-white/5 p-5 text-sm leading-relaxed whitespace-pre-wrap text-white/85", /\.json$/i.test(file!) && "font-mono text-[13px]")}>
@@ -329,7 +351,7 @@ function Body({
           ) : null}
           {zoom.zoomed && k === "video" && video && <Transport video={video} />}
         </div>
-        {job.outputs.length > 1 && (
+        {job.outputs.length > 1 && !stack && (
           <div className="flex justify-center gap-2 pb-4">
             {job.outputs.map((o, n) => (
               <button
@@ -394,6 +416,8 @@ function Body({
               </div>
             ))}
           </dl>
+
+          {stack && <LayersList job={job} home={home} stack={stack} tools={imageTools} selected={layer} onSelect={setLayer} onChange={changeStack} />}
 
           {job.prompt && (
             <div>
@@ -532,7 +556,7 @@ function Body({
               // one block: the file, then behind a thin inset line the arrow for every file of the result at once
               <div ref={block} className="flex flex-1 items-center overflow-hidden rounded-md bg-primary">
                 <Button className="flex-1 rounded-none shadow-none" asChild>
-                  <a href={fileUrl(file)} download={file.split(/[\\/]/).pop()}>
+                  <a href={pictureUrl(job, file)} download={file.split(/[\\/]/).pop()}>
                     <DownloadIcon data-icon="inline-start" /> {job.outputs.length > 1 ? t("Download {ext}", { ext: ext ?? "" }) : t("Download")}
                   </a>
                 </Button>

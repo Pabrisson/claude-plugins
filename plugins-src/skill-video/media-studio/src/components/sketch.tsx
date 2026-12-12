@@ -47,7 +47,8 @@ function paint(ctx: CanvasRenderingContext2D, shapes: Shape[], w: number, h: num
   }
 }
 
-// Draw on an image, then save it with the drawing as a PNG
+// Draw on an image, then save it with the drawing as a PNG, and the drawing alone on a clear picture of its size (a
+// model's markup: GPT Image 2.6 reads it laid over the image)
 export function SketchDialog({
   src,
   open,
@@ -57,7 +58,7 @@ export function SketchDialog({
   src: string | null
   open: boolean
   onClose: () => void
-  onSave: (png: Blob) => void
+  onSave: (png: Blob, strokes: Blob) => void
 }) {
   const img = useRef<HTMLImageElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -90,9 +91,13 @@ export function SketchDialog({
     out.width = i.naturalWidth
     out.height = i.naturalHeight
     const ctx = out.getContext("2d")!
+    const alone = document.createElement("canvas")
+    alone.width = out.width
+    alone.height = out.height
+    paint(alone.getContext("2d")!, shapes, out.width, out.height)
     ctx.drawImage(i, 0, 0)
-    paint(ctx, shapes, out.width, out.height)
-    out.toBlob((png) => png && onSave(png), "image/png")
+    ctx.drawImage(alone, 0, 0)
+    out.toBlob((png) => png && alone.toBlob((strokes) => strokes && onSave(png, strokes), "image/png"), "image/png")
     setShapes([])
   }
 

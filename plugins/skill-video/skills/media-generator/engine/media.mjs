@@ -21,6 +21,7 @@ import { appendLedger, money, needsYes, PLANS, readLedger, spentThisMonth } from
 import { DIALOGUE_MAX, DIALOGUE_VOICES, fromSnapshot } from './providers/elevenlabs.js'
 import { DIRECT, PROVIDERS, routerOf } from './providers/index.js'
 import { palette } from './lib/options.js'
+import { addVersion, change, compose, locked, placeOn, sizeOf, stackOf } from './lib/layers.js'
 
 const SELF = fileURLToPath(import.meta.url), ENGINE = path.dirname(SELF)
 // the code this process runs: a server started from an older media.mjs gets replaced
@@ -50,6 +51,7 @@ const { values: opt, positionals: [cmd, ...args] } = parseArgs({
     in: { type: 'string', multiple: true }, field: { type: 'string', multiple: true },
     n: { type: 'string' }, batch: { type: 'string' }, duration: { type: 'string' }, ratio: { type: 'string' }, resolution: { type: 'string' },
     quality: { type: 'string' }, sound: { type: 'string' }, seed: { type: 'string' }, voice: { type: 'string' }, option: { type: 'string', multiple: true }, line: { type: 'string', multiple: true }, shot: { type: 'string', multiple: true }, say: { type: 'string', multiple: true }, 'from-draft': { type: 'string' }, segments: { type: 'string' },
+    background: { type: 'string' }, layers: { type: 'string' }, 'layers-option': { type: 'string', multiple: true }, layer: { type: 'string' }, set: { type: 'string', multiple: true }, order: { type: 'string' },
     spend: { type: 'string' }, 'accept-unknown': { type: 'boolean' }, force: { type: 'boolean' }, estimate: { type: 'boolean' },
     search: { type: 'string' }, json: { type: 'boolean' }, open: { type: 'boolean' }, space: { type: 'string' }, words: { type: 'string' }, for: { type: 'string' },
     type: { type: 'string' }, colors: { type: 'string' }, font: { type: 'string' }, workspace: { type: 'string' }, frame: { type: 'string' }, 'keyframe-model': { type: 'string' }, start: { type: 'string' }, end: { type: 'string' }, language: { type: 'string' }, verify: { type: 'string' }, from: { type: 'string', multiple: true }, drop: { type: 'string', multiple: true }, refresh: { type: 'boolean' }, take: { type: 'string' }, out: { type: 'string' },
@@ -194,7 +196,7 @@ function toolOf(kind, id) {
   return t
 }
 // the tools done on this machine, by their local, and what does the work: free, no router
-const LOCAL = { reframe: 'ffmpeg', fps: 'ffmpeg', hdr: 'ffmpeg', depth: 'Depth Anything V2 Small', matte: 'BiRefNet lite' }
+const LOCAL = { reframe: 'ffmpeg', fps: 'ffmpeg', hdr: 'ffmpeg', depth: 'Depth Anything V2 Small', matte: 'BiRefNet lite', cutout: 'Grok Segment Map (Kie, free) and ffmpeg' }
 const hasBin = bin => !spawnSync(bin, [/^ff/.test(bin) ? '-version' : '--version'], { ...HIDE, stdio: 'ignore' }).error
 // the tools whose prompt is the user's words (a style at most after them): never sent without them
 const CUSTOM = ['free', 'free-edit']
@@ -223,9 +225,11 @@ function fitting(tool, kind, all) {
   const rec = listed(ms), also = listed(al)
   if (kind === 'video' && (tool.mode === 'edit' ? tool.id !== 'extend' : rec.length > 0 && rec.every(m => m.role !== 'generate'))) return [...rec, ...also]
   if (kind === 'audio' && tool.id !== 'voice') return [...rec, ...also]
+  // a tool that splits into layers or cuts out runs on the models it names; no other tool lists one
+  if (kind === 'image' && rec.length && rec.every(m => m.params.layers || m.params.marked)) return [...rec, ...also]
   const p = tool.params ?? {}, can = m => (!p.background || (m.params.background ?? []).includes(String(p.background))) && (!p.resolution || (m.params.resolution ?? []).includes(String(p.resolution)))
   // (a model that only changes a painted area, Ideogram V3 Edit, only where one is painted: Inpaint)
-  const ok = m => (kind === 'video' ? m.role === 'generate' && (tool.id !== 'extend' || (m.params.frames?.length ?? 0) > 0) : kind === 'image' ? (tool.mode === 'create' ? m.role !== 'edit' : m.role !== 'create') && can(m) && (!m.params.mask?.required || !!tool.mask_template) : m.role === 'speech')
+  const ok = m => (kind === 'video' ? m.role === 'generate' && (tool.id !== 'extend' || (m.params.frames?.length ?? 0) > 0) : kind === 'image' ? (tool.mode === 'create' ? m.role !== 'edit' : m.role !== 'create') && can(m) && (!m.params.mask?.required || !!tool.mask_template) && !m.params.layers && !m.params.marked : m.role === 'speech')
   return [...rec, ...also, ...all.filter(m => ok(m) && !rec.includes(m) && !also.includes(m))]
 }
 // the user's default model for a tool, as the dashboard picks it: the first set whose model the tool takes
@@ -753,7 +757,20 @@ function routerRequest(kind, tool, spec, m, prompt, refsFromMentions) {
   // the model's own settings (its Options), checked; sent only when some are asked
   const options = optionValues(m, p.options), own = Object.keys(options).length ? { options } : {}
   if (kind === 'image') {
-    const refs = [...tool.inputs.filter(i => i.kind !== 'matte' && i.kind !== 'video').flatMap(i => files(i.key)), ...refsFromMentions]
+    // (the strokes alone of a drawing stay here, sent only as a model's markup)
+    const refs = [...tool.inputs.filter(i => i.kind !== 'matte' && i.kind !== 'video' && i.kind !== 'overlay').flatMap(i => files(i.key)), ...refsFromMentions]
+    // the background asked (Auto, Transparent, Opaque), on a model that has it; Remove background's own is the tool's
+    const bg = spec.params?.background
+    if (bg && bg !== 'auto' && !(m.params.background ?? []).includes(String(bg))) throw userError(`${m.name} makes no ${bg} background${m.params.background?.length ? ` (it takes ${m.params.background.join(', ')})` : ''}: pick another model, or leave --background out`)
+    // areas drawn, each made a layer (Seedream's <bbox>, in thousandths); Nano Banana 3's layers described set how many
+    const { areas, ...sentOptions } = options
+    if (areas?.length) prompt = [prompt, `Separate ${areas.map(a => `${a.label || 'the element'} <bbox>${a.box.join(' ')}</bbox>`).join(', ')} into independent layers.`].filter(Boolean).join(' ')
+    if (sentOptions.layer_prompts) {
+      const n = sentOptions.layer_prompts.length, asked = sentOptions.num_layers
+      if (asked != null && asked !== 'auto' && +asked !== n) throw userError(`Layers is ${asked} and Each layer has ${n} lines: make them agree, or leave Layers on Auto`)
+      sentOptions.num_layers = n
+    }
+    const sentOwn = Object.keys(sentOptions).length ? { options: sentOptions } : {}
     // the painted area apart (its model's colors), or Grok's segments by their numbers; a reference video, a file or a link
     const segments = tool.masked && m.params.segments ? p.segments : undefined
     const mask = tool.masked && !segments ? maskFile(m.params.mask.color, files('matte')[0], files('image')[0]) : undefined
@@ -768,12 +785,16 @@ function routerRequest(kind, tool, spec, m, prompt, refsFromMentions) {
       // an edit asks its image's ratio (the closest the model takes) unless another is asked: left to itself, Nano Banana
       // Pro answered a 16:9 frame in a 1:1 crop (2026-10-30)
       aspect_ratio: p.aspect_ratio ? pick(m.params.aspect_ratio, p.aspect_ratio) : files('image')[0] ? ratioOf(m.params.aspect_ratio, files('image')[0]) : refs.length ? undefined : pick(m.params.aspect_ratio, '1:1'),
-      quality: pick(m.params.quality, p.quality, 'high'), background: p.background ? pick(m.params.background, p.background) : undefined, seed: m.params.seed ? p.seed : undefined,
+      quality: pick(m.params.quality, p.quality, 'high'), background: p.background && p.background !== 'auto' ? pick(m.params.background, p.background) : undefined, seed: m.params.seed ? p.seed : undefined,
     })
+    if (params.background === 'transparent' && /^jpe?g$/i.test(String(sentOptions.output_format ?? ''))) throw userError(`a transparent background comes as PNG or WebP, not ${String(sentOptions.output_format).toUpperCase()}: --option output_format=png`)
+    if (mask && bg && bg !== 'auto' && m.params.mask?.drop?.includes('background')) throw userError(`${m.name} takes no background setting with a painted area: leave --background out`)
     if (refs.length > (m.params.references ?? 0)) throw userError(`${m.name} takes ${m.params.references ?? 0} reference images, this asks for ${refs.length}`)
     const size = f => { try { const s = probe(f); return [s.width, s.height] } catch { return [] } }
-    return { send: { model: m.model, prompt, refs: segments ? [] : refs.map(dataUrl), ...params, ...own, ...clean({ mask: mask && dataUrl(mask), video_ref: videoRef, segments }) },
-      estimate: { n: params.n, resolution: params.resolution, quality: params.quality, ratio: params.aspect_ratio, text: prompt?.length, refs: refs.length, sizes: refs.map(size), options, ...(segments ? { segments: true } : {}) } }
+    // a drawing over the first image apart (GPT Image 2.6's markup), the image with its object circled (Nano Banana 3 Segment)
+    const apart = tool.apart ?? {}
+    return { send: { model: m.model, prompt, refs: segments ? [] : refs.map(dataUrl), ...params, ...sentOwn, ...clean({ mask: mask && dataUrl(mask), video_ref: videoRef, segments, markup: apart.markup && dataUrl(apart.markup), marked: apart.marked && dataUrl(apart.marked) }) },
+      estimate: { n: params.n, resolution: params.resolution, quality: params.quality, ratio: params.aspect_ratio, text: prompt?.length, refs: refs.length, sizes: refs.map(size), options: sentOptions, ...(segments ? { segments: true } : {}) } }
   }
   if (kind === 'video') {
     if (p.draft_of) return draftFinal(m, p, own)
@@ -1218,6 +1239,13 @@ function optionValues(m, asked) {
     } else if (o.type === 'switch') {
       if (![true, false, 'true', 'false', 'on', 'off'].includes(raw)) throw userError(`${o.label} (${k}) is on or off`)
       out[k] = raw === true || raw === 'true' || raw === 'on'
+    } else if (o.type === 'lines') {
+      const list = linesOf(raw)
+      if ((o.min && list.length < o.min) || (o.max && list.length > o.max)) throw userError(`${o.label} (${k}) takes ${o.min ? `${o.min} to ` : 'up to '}${o.max} lines, one a line: this has ${list.length}`)
+      if (list.length) out[k] = list
+    } else if (o.type === 'boxes') {
+      const list = boxesOf(raw, `${o.label} (${k})`)
+      if (list.length) out[k] = list
     } else if (o.values) {
       const hit = o.values.find(x => (typeof x === 'object' ? [x.value, x.label] : [x]).some(y => is(y, raw)))
       if (hit === undefined) throw userError(`${o.label} (${k}) is one of ${o.values.map(x => (typeof x === 'object' ? x.label : x)).join(', ')}`)
@@ -1232,6 +1260,20 @@ function optionValues(m, asked) {
     }
   }
   return out
+}
+
+// a list one item a line (Nano Banana 3's objects to cut out, its layers described)
+const linesOf = v => (Array.isArray(v) ? v : String(v).split('\n')).map(x => String(x).trim()).filter(Boolean)
+// areas drawn on an image, each its words and its box in thousandths of the image (Seedream's <bbox>): from the page as a
+// list, from the command line as "the dog: 100 200 400 900; 500 100 900 600"
+function boxesOf(raw, what) {
+  const list = Array.isArray(raw) ? raw : String(raw).split(';').map(x => x.trim()).filter(Boolean)
+    .map(x => { const i = x.lastIndexOf(':'); return { label: i > 0 ? x.slice(0, i) : '', box: (i > 0 ? x.slice(i + 1) : x).trim().split(/[\s,]+/) } })
+  return list.map(b => {
+    const box = (b.box ?? []).map(v => Math.round(+v)), [x1, y1, x2, y2] = box
+    if (box.length !== 4 || !box.every(v => v >= 0 && v <= 1000) || !(x1 < x2 && y1 < y2)) throw userError(`${what}: each area is x1 y1 x2 y2 in thousandths of the image (0 to 1000), as "the dog: 100 200 400 900"`)
+    return { label: String(b.label ?? '').trim(), box }
+  })
 }
 
 // a voice of the Library (@name) for ElevenLabs: its id once it is on the account, else it goes there when the job runs
@@ -1444,6 +1486,7 @@ async function plan(spec) {
   if (!probing) refs.push(...looks)
   if (kf) spec = { ...spec, inputs: { video: spec.inputs.video, keyframe: spec.inputs.keyframe } }
   if (LOCAL[tool.local]) {
+    if (tool.local === 'cutout' && !probing && !/^\s*\d+(\s*,\s*\d+)*\s*$/.test(String(spec.fields?.objects ?? ''))) throw userError(`${tool.label} takes the objects' numbers (--field objects=0,2): media.mjs segments <image> lists them`)
     if (['depth', 'matte'].includes(tool.local) && !probing && !hasBin('uv')) throw userError(`${tool.label} runs a model on this machine with uv: brew install uv, then media.mjs setup vision`)
     return { tool, prompt: '', provider: 'local', model: LOCAL[tool.local], estimate: { amount: 0, unit: 'usd', known: true, detail: 'local, free' } }
   }
@@ -1452,7 +1495,8 @@ async function plan(spec) {
     const argv = elevenArgs(tool, spec)
     return { tool, prompt: '', provider: 'elevenlabs', model: { dub: argv[argv.indexOf('--model') + 1], isolate: 'voice_isolator' }[argv[0]] ?? 'eleven_voice_changer_v2', argv, estimate: elevenEstimate(argv) }
   }
-  if (!prompt && !probing && tool.template && !['upscale'].includes(tool.id) && !spec.params?.dialogue?.length && !spec.params?.shots?.length && !spec.params?.draft_of) throw userError('write a prompt (--prompt "…"), or fill the tool\'s fields (--field key=value)')
+  // (a split or a cut-out finds what to take apart itself: its words are optional)
+  if (!prompt && !probing && tool.template && tool.words !== 'optional' && !['upscale'].includes(tool.id) && !spec.params?.dialogue?.length && !spec.params?.shots?.length && !spec.params?.draft_of) throw userError('write a prompt (--prompt "…"), or fill the tool\'s fields (--field key=value)')
   // the user's words are optional beside a tool's own prompt, the whole prompt of Custom and Custom edit
   if (CUSTOM.includes(tool.id) && !spec.raw && !String(spec.prompt ?? '').trim() && !probing && !spec.params?.shots?.length && !spec.params?.draft_of) throw userError('write a prompt (--prompt "…"): Custom has no prompt of its own')
   // the model asked, else the user's default for this tool (its own, its use's, its kind's) when it fits, else the
@@ -1491,6 +1535,18 @@ async function plan(spec) {
     ;({ text: prompt, refs } = mentions(fill(maskTool, spec), 'image', 1 + counted('image', maskTool).reduce((n, i) => n + (spec.inputs?.[i.key]?.length ?? 0), 0)))
     if (!probing) refs.push(...looks)
   } else if (m.params.mask?.required && !probing) throw userError(`${m.name} changes a painted area it takes apart: paint it in Inpaint (--tool inpaint, --in sketch=<painted> --in matte=<its mask>), without references`)
+  // a drawing over the image (Custom edit's marks, Cut out's circle) apart: GPT Image 2.6's markup (the strokes alone,
+  // laid over the first image) or Nano Banana 3 Segment's marked image (the copy with its object circled); else the
+  // drawn copy goes as an image the prompt names
+  const drawn = spec.kind === 'image' ? tool.inputs.find(i => i.kind === 'sketch' && spec.inputs?.[i.key]?.length) : null
+  const strokes = drawn?.overlay && spec.inputs?.[drawn.overlay]?.[0]
+  if (drawn && ((m.params.markup && strokes) || m.params.marked)) {
+    const base = maskTool ?? tool, apart = m.params.marked ? { marked: spec.inputs[drawn.key][0] } : { markup: strokes }
+    maskTool = { ...base, template: (base.template ?? '').replaceAll(`{${drawn.key}}`, ''), inputs: base.inputs.filter(i => i !== drawn), apart }
+    ;({ text: prompt, refs } = mentions(fill(maskTool, spec), 'image', 1 + counted('image', maskTool).reduce((n, i) => n + (spec.inputs?.[i.key]?.length ?? 0), 0)))
+    if (apart.markup && drawn.markup) prompt = `${prompt} ${drawn.markup}`.trim()
+    if (!probing) refs.push(...looks)
+  }
   // Kling's named elements (on Kie): a cited @Element goes whole, its name kept in the prompt, not as reference images
   // (and in its shots, each rewritten the same)
   const shotTexts = (spec.params?.shots ?? []).map(x => String(x.prompt ?? ''))
@@ -1582,7 +1638,8 @@ async function plan(spec) {
   if (probing && m.role === 'speech' && !request.estimate?.text) Object.assign(estimate, { amount: null, known: false, detail: 'per character of its text' })
   // a draft's final: priced at the model's rate, said unknown (Kie lists no price of its own for it)
   if (request.send.draft_of) Object.assign(estimate, { known: false, detail: `Kie lists no price for a draft's final: about ${estimate.credits ?? '?'} credits at its 1080p rate` })
-  return { tool, prompt, provider: m.provider, model: m.model, name: m.name, request, estimate }
+  // (an image's words as sent: Seedream's areas are added to them)
+  return { tool, prompt: spec.kind === 'image' && typeof request.send?.prompt === 'string' ? request.send.prompt : prompt, provider: m.provider, model: m.model, name: m.name, request, estimate }
 }
 
 // whether this spend may go: the CLI needs --spend (the agent asked the user), the dashboard's click is the yes unless
@@ -1655,20 +1712,49 @@ function keyframeStep(spec) {
   return { ...base, tool: 'free-edit', raw: true, prompt, fields: {}, inputs: { image: [frame], references: syn.inputs.slice(1).flatMap(i => rest[i.key] ?? []) } }
 }
 async function plans(spec) {
-  spec = keyframeStep(spec)
+  spec = layerStep(keyframeStep(spec))
   const tool = toolOf(spec.kind, spec.tool), sheets = sheetsOf(tool, spec)
-  if (!sheets) { const p = await plan(spec); return Array.from({ length: batchOf(spec) }, () => ({ spec, p })) }
-  return Promise.all(sheets.list.map(async (o, k) => {
+  if (!sheets) { const p = await plan(spec); return withLayers(spec, tool, Array.from({ length: batchOf(spec) }, () => ({ spec, p }))) }
+  return withLayers(spec, tool, await Promise.all(sheets.list.map(async (o, k) => {
     const one = { ...spec, batch: undefined, fields: { ...spec.fields, [sheets.f.key]: o.label }, params: { aspect_ratio: o.ratio, ...spec.params } }
-    const after = k > 0 && !spec.probe
-    return { spec: one, after, p: await plan(after ? { ...one, inputs: { ...one.inputs, sheet: [standIn()] } } : one) }
-  }))
+    // (after: the place in the list of the job it waits for)
+    const after = k > 0 && !spec.probe ? 0 : undefined
+    return { spec: one, after, p: await plan(after != null ? { ...one, inputs: { ...one.inputs, sheet: [standIn()] } } : one) }
+  })))
+}
+// an image split into layers once made (--layers, the composer's Split into layers): after each image, a Split into
+// layers job that waits for it and takes it, priced with them
+async function withLayers(spec, tool, list) {
+  const want = spec.params?.layers
+  if (!want || spec.kind !== 'image') return list
+  if (tool.layers === false) throw userError(`${tool.label} makes no picture to split: --layers goes with the tools that make one`)
+  const format = String(spec.params?.options?.output_format ?? '')
+  if (/^(gif|svg)$/i.test(format)) throw userError(`a ${format.toUpperCase()} is not split into layers: leave --layers out`)
+  const split = clean({ kind: 'image', tool: 'layers', model: want.model, prompt: want.prompt ?? '', fields: {}, inputs: {}, params: clean({ options: want.options, resolution: want.resolution }), workspace: spec.workspace, out: spec.out, probe: spec.probe, after_key: 'image' })
+  const p = await plan({ ...split, inputs: { image: [standIn()] } })
+  return [...list, ...list.map((_, i) => ({ spec: split, after: spec.probe ? undefined : i, p }))]
+}
+// a layer of a split image made again (--layer <job>:<layer>): the layer (its version in use) and the whole picture
+// sent, the background kept opaque, an element on a transparent background; the result goes back into the split as
+// the layer's next version
+function layerStep(spec) {
+  if (spec.kind !== 'image' || spec.tool !== 'edit-layer' || spec.inputs?.image?.length) return spec
+  const of = spec.params?.layer_of
+  if (!of) { if (spec.probe) return spec; throw userError('Make a layer again needs its layer: --layer <job>:<layer>, as media.mjs layers <job> lists them') }
+  const dir = mediaDir(path.basename(String(of.job))), job = fs.existsSync(path.join(dir, 'job.json')) ? readJob(path.basename(dir)) : null
+  const l = job?.stack?.layers.find(x => x.id === +of.id)
+  if (!l) throw userError(job?.stack ? `no layer ${of.id} in ${of.job}: media.mjs layers ${of.job}` : `${of.job} is not an image split into layers`)
+  // (the split's first layer is its background, wherever it was moved since)
+  const back = l.id === 1
+  return { ...spec, fields: { ...spec.fields, part: back ? 'The background' : 'An element' }, inputs: { image: [path.join(dir, l.files[l.use])], scene: [path.join(dir, 'out.png')] },
+    params: { ...spec.params, background: back ? 'opaque' : 'transparent' } }
 }
 // what they cost together: a batch's n times one, sheets added up
 function total(list) {
   if (list.every(x => x.p === list[0].p)) return times(list[0].p, list.length)
-  const amounts = list.map(x => x.p.estimate.amount)
+  const amounts = list.map(x => x.p.estimate.amount), credits = list.map(x => x.p.estimate.credits)
   return { ...list[0].p, estimate: { ...list[0].p.estimate, amount: amounts.includes(null) ? null : +amounts.reduce((a, b) => a + b, 0).toFixed(6),
+    credits: credits.every(Number.isFinite) ? +credits.reduce((a, b) => a + b, 0).toFixed(2) : undefined,
     known: list.every(x => x.p.estimate.known), detail: list.map(x => x.p.estimate.detail).join(' + ') } }
 }
 
@@ -1679,11 +1765,11 @@ async function create(spec, gateOpts) {
   const ws = spec.out ? null : spec.workspace ?? currentWorkspace()
   const list = await plans(spec)
   gate(total(list), gateOpts)
-  let first = null
+  const ids = []
   return list.map(({ spec: one, p, after }, k) => {
     const { batch, out, strict, ...kept } = one
     const id = newId(p.tool.id), dir = mediaDir(id)
-    first ??= id
+    ids.push(id)
     fs.mkdirSync(dir, { recursive: true })
     // the inputs are copied in: a remix works after the originals moved
     const inputs = {}
@@ -1693,12 +1779,12 @@ async function create(spec, gateOpts) {
       return name
     })
     const job = { id, kind: kept.kind, tool: p.tool.id, label: p.tool.label, provider: p.provider, model: p.model, name: p.name ?? p.model, prompt: p.prompt, spec: { ...kept, inputs },
-      estimate: p.estimate, actual: null, status: 'queued', by: gateOpts.by, created: new Date().toISOString(), outputs: [], workspaces: ws ? [ws] : [], ...(out ? { out } : {}), ...(after ? { after: first } : {}) }
+      estimate: p.estimate, actual: null, status: 'queued', by: gateOpts.by, created: new Date().toISOString(), outputs: [], workspaces: ws ? [ws] : [], ...(out ? { out } : {}), ...(after != null ? { after: ids[after] } : {}) }
     saveJob(job)
     // what run needs and the folder does not keep: the request (data: URLs) and eleven.mjs's arguments; a batch's
     // seed goes up by one a job, or its takes would all be the same. A sheet after the first is planned when it runs
     const send = p.request?.send && typeof p.request.send.seed === 'number' ? { ...p.request.send, seed: p.request.send.seed + k } : p.request?.send
-    writeJson(at('.cache', 'requests', `${id}.json`), { request: after ? null : send ?? null, argv: p.argv ?? null })
+    writeJson(at('.cache', 'requests', `${id}.json`), { request: after != null ? null : send ?? null, argv: p.argv ?? null })
     return job
   })
 }
@@ -1744,19 +1830,20 @@ function deliver(job) {
   })
 }
 
-// a sheet after the first of its set: it waits for the first one's image, takes it as the sheet to match (kept in its
-// folder, so a remix redoes this sheet alone against it), then is planned with it
+// a sheet after the first of its set, or a split after its image: it waits for that job's image, takes it as the sheet
+// to match or the image to split (kept in its folder, so a remix redoes it alone against it), then is planned with it
 async function matchFirst(dir, job) {
-  progress(job, 'waiting for the first sheet…')
+  const key = job.spec.after_key ?? 'sheet', what = key === 'sheet' ? 'the first sheet' : 'its image'
+  progress(job, `waiting for ${what}…`)
   for (;;) {
     const first = fs.existsSync(path.join(mediaDir(job.after), 'job.json')) ? readJob(job.after) : null
-    if (!first) throw new Error('the first sheet of this set is gone')
-    if (first.status === 'failed') throw new Error(`the first sheet failed: ${first.error}`)
+    if (!first) throw new Error(`${what} is gone`)
+    if (first.status === 'failed') throw new Error(`${what} failed: ${first.error}`)
     if (first.status === 'done') {
       const img = first.outputs.find(f => kindOfFile(f) === 'image')
-      if (!img) throw new Error('the first sheet made no image')
-      job.spec.inputs.sheet = [`in-sheet-1${path.extname(img)}`]
-      fs.copyFileSync(path.join(mediaDir(first.id), img), path.join(dir, job.spec.inputs.sheet[0]))
+      if (!img) throw new Error(`${what} made no image`)
+      job.spec.inputs[key] = [`in-${key}-1${path.extname(img)}`]
+      fs.copyFileSync(path.join(mediaDir(first.id), img), path.join(dir, job.spec.inputs[key][0]))
       const p = await plan({ ...job.spec, inputs: Object.fromEntries(Object.entries(job.spec.inputs).map(([k, l]) => [k, l.map(f => path.join(dir, f))])) })
       job.prompt = p.prompt
       saveJob(job)
@@ -1882,6 +1969,54 @@ async function runAudio(dir, job, request, provider) {
   if (cost != null) Object.assign(job, { actual: Math.round((cost + more) * 1e4) / 1e4, actual_known: true })
 }
 
+// a split's layers: the files Kie gave, the background first, named layer-1…; their stack in the job, and the picture
+// they make (out.png) first among its outputs, so its tile, the tools and the timeline take the whole picture. Each named
+// as Seedream named it, else as the user described it (Nano Banana 3's layers described)
+function splitDone(dir, job, data) {
+  const files = job.outputs.map((name, i) => {
+    const to = `layer-${i + 1}${path.extname(name)}`
+    fs.renameSync(path.join(dir, name), path.join(dir, to))
+    return to
+  })
+  if (!files.length) throw new Error(`${job.name} returned no layer`)
+  const told = linesOf(job.spec.params?.options?.layer_prompts ?? [])
+  progress(job, 'laying the layers into one picture…')
+  // (Seedream's layers come cropped to their element, each its box on the background: laid at their place first)
+  const canvas = sizeOf(path.join(dir, files[0]))
+  files.forEach((f, i) => { const box = data?.[i]?.bounding_box?.normalized; if (i && box?.length === 4) placeOn(path.join(dir, f), canvas, box) })
+  job.stack = stackOf(dir, files, files.map((_, i) => data?.[i]?.name || told[i] || ''))
+  compose(dir, job.stack)
+  job.outputs = ['out.png', ...files]
+}
+// a layer made again: brought to its split's canvas, it becomes the layer's next version there, the split's picture
+// laid again; this job keeps its own result too (a split deleted meanwhile keeps nothing)
+async function layerDone(dir, job) {
+  const of = job.spec.params.layer_of, pdir = mediaDir(path.basename(String(of.job)))
+  if (!fs.existsSync(path.join(pdir, 'job.json'))) return progress(job, 'its split is gone: the layer stays here only')
+  const made = path.join(dir, job.outputs.find(o => kindOfFile(o) === 'image'))
+  progress(job, 'putting the layer back into its split…')
+  await locked(pdir, async () => {
+    const split = readJob(path.basename(pdir))
+    const file = addVersion(pdir, split.stack, +of.id, made)
+    compose(pdir, split.stack)
+    split.outputs = [...new Set([...split.outputs, file])]
+    saveJob(split)
+  })
+}
+// a split's layers changed (shown, version, order, place, size): the picture laid again, one writer at a time
+function editStack(id, changes) {
+  const dir = mediaDir(path.basename(String(id)))
+  if (!fs.existsSync(path.join(dir, 'job.json'))) throw userError(`no generation ${id}`)
+  return locked(dir, async () => {
+    const j = readJob(path.basename(dir))
+    if (!j.stack) throw userError(`${id} is not an image split into layers`)
+    change(j.stack, changes)
+    compose(dir, j.stack)
+    saveJob(j)
+    return j.stack
+  })
+}
+
 async function runRouter(dir, job, request) {
   const { provider } = routerOf(`${job.provider}:${job.model}`)
   if (job.kind === 'image') {
@@ -1893,6 +2028,8 @@ async function runRouter(dir, job, request) {
       return name
     })
     if (r.cost != null) Object.assign(job, { actual: r.cost, actual_known: true })
+    // (Kie's task, to read its answer again)
+    if (r.task) job.job = { id: r.task }
     // an inpaint keeps the original outside the painted area: the model's own image stays beside as model-1.png
     const matte = job.spec.inputs?.matte?.[0]
     if (toolOf(job.kind, job.tool).local === 'paste' && matte && job.spec.fields?.outside !== 'model') {
@@ -1906,6 +2043,9 @@ async function runRouter(dir, job, request) {
         return `out-${i + 1}.png`
       })
     }
+    const local = toolOf(job.kind, job.tool).local
+    if (local === 'layers') return splitDone(dir, job, r.layers)
+    if (local === 'layer') return layerDone(dir, job)
     return
   }
   if (job.kind === 'audio' && request.action) return runAudio(dir, job, request, provider)
@@ -2000,6 +2140,7 @@ async function runRouter(dir, job, request) {
 async function runLocal(dir, job) {
   const local = toolOf(job.kind, job.tool).local, f = job.spec.fields ?? {}
   if (local === 'reframe') return runReframe(dir, job)
+  if (local === 'cutout') return runCutout(dir, job)
   const src = path.join(dir, job.spec.inputs.video[0]), s = probe(src), out = path.join(dir, 'out.mp4')
   if (local === 'fps') {
     // frames made between the existing ones by motion; a slow motion plays them at the source's rate, without its sound
@@ -2056,6 +2197,23 @@ function paste(original, made, matte, out) {
     `[1:v]scale=${s.width}:${s.height},format=rgba[m];` +
     `[2:v]scale=${s.width}:${s.height},format=gray,gblur=sigma=${soft},lut=y='min(255,val*2.5)'[a];[m][a]alphamerge[p];[0:v]format=rgba[o];[o][p]overlay=format=rgb`,
     '-frames:v', '1', '-update', '1', out])
+}
+
+// Cut out detected objects: Grok's masks of the image (Kie, free), each object picked cut out here on a clear
+// background, at its place
+async function runCutout(dir, job) {
+  const src = path.join(dir, job.spec.inputs.image[0]), s = probe(src), picked = String(job.spec.fields?.objects ?? '').split(',').map(x => +x.trim())
+  progress(job, 'finding the objects (Kie, free)…')
+  const found = await segmentsOf(src)
+  job.outputs = picked.map(i => {
+    const seg = found.segments.find(x => x.index === i)
+    if (!seg) throw new Error(`no object ${i} on this image (it has ${found.segments.map(x => x.index).join(', ') || 'none'}): media.mjs segments <image>`)
+    const name = `${String(seg.name).replace(/[^\w-]+/g, '_').slice(0, 40) || 'object'}-${i}.png`
+    // (its raw mask: white where it is)
+    ffmpeg(['-i', src, '-i', path.join(path.dirname(seg.path), `raw-${i}.png`), '-filter_complex', `[1:v]scale=${s.width}:${s.height},format=gray[a];[0:v]format=rgba[o];[o][a]alphamerge`,
+      '-frames:v', '1', '-update', '1', path.join(dir, name)])
+    return name
+  })
 }
 
 // reframe: a fixed crop to the new ratio, centered on the point the user picked (0 left … 1 right, or top … bottom)
@@ -2120,9 +2278,14 @@ function specFromArgs(kind) {
     sound: opt.sound === undefined ? undefined : opt.sound !== 'off', seed: num(opt.seed), voice: opt.voice, options, dialogue, shots, lines,
     mid_times: mid_times.length ? mid_times : undefined, voice_names: voice_names.length ? voice_names : undefined, draft_of: opt['from-draft'],
     frame: num(opt.frame), keyframe_model: opt['keyframe-model'],
+    // the background (auto, transparent, opaque); the image split into layers once made (--layers <model|default>,
+    // --layers-option key=value); a layer of a split made again (--layer <job>:<layer>)
+    background: opt.background,
+    layers: opt.layers ? clean({ model: opt.layers === 'default' ? undefined : opt.layers, options: opt['layers-option'] && Object.fromEntries(opt['layers-option'].map(x => pair(x, '=', '--layers-option takes <key>=<value>, the split model\'s options (media.mjs models image)'))) }) : undefined,
+    layer_of: opt.layer && (([, job, id] = /^([\w-]+):(\d+)$/.exec(opt.layer) ?? die('--layer takes <job>:<layer>, as media.mjs layers <job> lists them')) => ({ job, id: +id }))(),
     // Grok's segments as the area to change: --segments <its Segment Map task>:<numbers> (media.mjs segments <image>)
     segments: opt.segments && (([, task_id, list] = /^([^:]+):([\d,\s]+)$/.exec(opt.segments) ?? die('--segments takes <task>:<numbers>, from media.mjs segments <image>')) => ({ task_id, indexes: list.split(',').map(Number) }))() })
-  return { kind, tool: opt.tool ?? (kind === 'audio' ? 'voice' : 'free'), model: opt.model, prompt: opt.prompt ?? args.join(' '), raw: opt.raw, fields, inputs, params, batch: num(opt.batch), workspace: opt.workspace, out: opt.out && path.resolve(opt.out), strict: true }
+  return { kind, tool: opt.tool ?? (kind === 'audio' ? 'voice' : opt.layer ? 'edit-layer' : 'free'), model: opt.model, prompt: opt.prompt ?? args.join(' '), raw: opt.raw, fields, inputs, params, batch: num(opt.batch), workspace: opt.workspace, out: opt.out && path.resolve(opt.out), strict: true }
 }
 
 // image | video | audio: plan, ask (exit 2 without --spend), then run to the end
@@ -2755,6 +2918,8 @@ async function handle(req, res) {
   if (p.startsWith('/api/media/') && post) {
     const [, , , id, action] = p.split('/'), dir = mediaDir(path.basename(id))
     if (!fs.existsSync(dir)) return reply(res, 404, { error: 'no such generation' })
+    // a split's layers: shown, version, order, place, size (the picture laid again)
+    if (action === 'layers') try { return reply(res, 200, await editStack(id, await readBody(req))) } catch (e) { return reply(res, 400, { error: e.message }) }
     if (action === 'favorite') { const j = readJob(id); j.favorite = !j.favorite; saveJob(j) }
     else if (action === 'delete') { fs.mkdirSync(at('.trash'), { recursive: true }); fs.renameSync(dir, at('.trash', id)) }
     else return reply(res, 404, { error: 'unknown action' })
@@ -3019,6 +3184,35 @@ const commands = {
   voices: () => relay(['voices', ...args, ...(opt.json ? ['--json'] : [])]), 'voice-clone': () => relay(['voice-clone', ...args]),
   // Kie's free helpers, for the dashboard's Detect objects and Detect people (JSON)
   segments: () => helper(segmentsOf), people: () => helper(peopleOf),
+  layers: () => cmdLayers(args[0]),
+}
+// media.mjs layers <job>: an image split into layers, its layers the top one first (number, name, shown, version, place);
+// --set "<layer>: hide|show|reset|use=<version>|x=<px>|y=<px>|scale=<n>" (reset: back to its place and size) and --order
+// <layers, the bottom one first> change them and lay the picture again, free
+async function cmdLayers(id) {
+  const usage = 'usage: media.mjs layers <job> [--set "<layer>: hide|show|reset|use=2|x=40|y=-10|scale=1.2"] [--order 1,3,2]'
+  if (!id || !fs.existsSync(path.join(mediaDir(path.basename(id)), 'job.json'))) die(usage)
+  const layers = (opt.set ?? []).map(x => {
+    const i = x.indexOf(':'), c = { id: +x.slice(0, i) }
+    if (i < 1 || !Number.isInteger(c.id)) die(usage)
+    for (const w of x.slice(i + 1).trim().split(/\s+/).filter(Boolean)) {
+      const [k, v] = w.split('=')
+      if (k === 'hide' || k === 'show') c.shown = k === 'show'
+      else if (k === 'reset') Object.assign(c, { x: 0, y: 0, scale: 1 })
+      else if (k === 'use' && /^v?\d+$/.test(v ?? '')) c.use = +v.replace('v', '') - 1
+      else if (['x', 'y', 'scale'].includes(k) && v !== '' && Number.isFinite(+v)) c[k] = +v
+      else die(`--set: ${w}? hide, show, reset, use=<version>, x=<px>, y=<px>, scale=<n>`)
+    }
+    return c
+  })
+  try {
+    if (!readJob(path.basename(id)).stack) die(`${id} is not an image split into layers`)
+    if (layers.length || opt.order) await editStack(id, { layers, order: opt.order?.split(',').map(Number) })
+  } catch (e) { die(e.message) }
+  const j = readJob(path.basename(id))
+  for (const l of [...j.stack.layers].reverse())
+    console.log(`${l.id}  ${l.name}${l.shown ? '' : ' (hidden)'}  v${l.use + 1} of ${l.files.length}: ${l.files[l.use]}${l.x || l.y ? `  moved ${l.x}, ${l.y} px` : ''}${l.scale !== 1 ? `  ×${l.scale}` : ''}`)
+  console.log(`picture: ${path.join(mediaDir(j.id), 'out.png')} (${j.stack.canvas.join(' × ')}); make one again: media.mjs image --layer ${j.id}:<layer> --prompt "…"`)
 }
 async function helper(f) {
   if (!args[0] || !fs.existsSync(args[0])) die(`usage: media.mjs ${cmd} <image>`)
