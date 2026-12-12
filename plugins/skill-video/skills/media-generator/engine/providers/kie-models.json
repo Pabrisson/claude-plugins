@@ -1,6 +1,6 @@
 {
-  "about": "Kie.ai's image, video and speech models as media-generator offers them, read from each model's page of docs.kie.ai (its own capacities, never OpenRouter's). Kept by hand: add, remove or fix a model here. id: OpenRouter's id for the same model, so a tool's list holds for both routers; kie: the model sent to createTask, or one by mode (text, frames, refs, video, avatar); fields: the engine's names → Kie's input keys (« key[] » takes a list); values: rewrites before sending; price: rules read in order, rows of Kie's price API (api.kie.ai/client/v1/model-pricing/page), in: the input video's seconds billed too; cite: the names a model wants in its prompt. The models Kie lists and this lacks are added by providers/kie.js from its docs (read at each start of the dashboard's server and once a day).",
-  "updated": "2026-10-31",
+  "about": "Kie.ai's image, video and speech models as media-generator offers them, read from each model's page of docs.kie.ai (its own capacities, never OpenRouter's). Kept by hand: add, remove or fix a model here. id: OpenRouter's id for the same model, so a tool's list holds for both routers; kie: the model sent to createTask, or one by mode (text, frames, refs, video, avatar); fields: the engine's names → Kie's input keys (« key[] » takes a list); values: rewrites before sending; price: rules read in order, rows of Kie's price API (api.kie.ai/client/v1/model-pricing/page), in: the input video's seconds billed too; cite: the names a model wants in its prompt. The models Kie lists and this lacks are added by providers/kie.js from its docs (read at each start of the dashboard's server and once a day), except the ones left, said in left with why.",
+  "updated": "2026-12-12",
   "image": [
     {
       "id": "alibaba/wan-2.7-image-pro",
@@ -195,16 +195,13 @@
         "refs": "seedream/5-lite-image-to-image"
       },
       "role": "both",
-      "resolutions": ["2K","4K"],
+      "resolutions": ["2K","3K","4K"],
       "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9"],
       "max_images": 1,
       "references": 14,
       "quality": null,
       "background": null,
       "seed": false,
-      "set": {
-        "output_format": "png"
-      },
       "fields": {
         "prompt": "prompt",
         "images": "image_urls[]",
@@ -214,9 +211,14 @@
       "values": {
         "resolution": {
           "2K": "basic",
+          "3K": "high",
           "4K": "ultra"
         }
       },
+      "set": {
+        "output_format": "png"
+      },
+      "note": "aspect_ratio and resolution required (Kie's quality: basic 2K, high 3K, ultra 4K)",
       "price": [
         {
           "when": {
@@ -227,8 +229,7 @@
         {
           "row": "seedream 5.0 Lite, text-to-image"
         }
-      ],
-      "note": "aspect_ratio and resolution required; Kie's quality \"high\" (3K) left out: no 3K engine size"
+      ]
     },
     {
       "id": "bytedance-seed/seedream-5-0-pro",
@@ -712,6 +713,2136 @@
         }
       ],
       "note": "the upscale factor from the size asked: 2K ×2, 4K ×4"
+    },
+    {
+      "id": "google/gemini-nano-banana-3",
+      "lab": "Google",
+      "name": "Nano Banana 3",
+      "kie": "nano-banana-3",
+      "role": "both",
+      "resolutions": ["1K","2K","4K","8K"],
+      "aspect_ratios": ["1:8","1:4","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","21:9","4:1","8:1","auto"],
+      "max_images": 1,
+      "references": 14,
+      "quality": null,
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_input[]",
+        "aspect_ratio": "aspect_ratio",
+        "resolution": "resolution",
+        "background": "background"
+      },
+      "note": "up to 10 object images and 4 character images; a transparent background comes as a PNG",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["auto","png","jpeg","webp"],
+          "default": "auto"
+        }
+      ],
+      "skip": {
+        "video_url": "a reference video for an image (YouTube or a file): the image tools send images only",
+        "mask_url": "a separate black-and-white mask file: the engine paints the area on the image itself"
+      },
+      "price": [
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "nano-banana-3, 1K"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "nano-banana-3, 2K"
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "nano-banana-3, 4K"
+        },
+        {
+          "when": {
+            "resolution": "8K"
+          },
+          "row": "nano-banana-3, 8K"
+        }
+      ]
+    },
+    {
+      "id": "google/nano-banana-3-upscale",
+      "lab": "Google",
+      "name": "Nano Banana 3 Upscale",
+      "kie": "nano-banana-3-upscale",
+      "role": "edit",
+      "resolutions": ["2K","4K","8K"],
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "images": "image_url",
+        "resolution": "resolution"
+      },
+      "note": "keeps the composition and the ratio; 16 to 16,384 px a side, 50 MB",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["auto","jpeg","png","webp"],
+          "default": "auto"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "nano-banana-3-upscale, image-upscale, 2K"
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "nano-banana-3-upscale, image-upscale, 4K"
+        },
+        {
+          "when": {
+            "resolution": "8K"
+          },
+          "row": "nano-banana-3-upscale, image-upscale, 8K"
+        }
+      ]
+    },
+    {
+      "id": "google/nano-banana-3-segment",
+      "lab": "Google",
+      "name": "Nano Banana 3 Segment",
+      "kie": "nano-banana-3-segment",
+      "role": "edit",
+      "resolutions": ["1K","2K","4K","8K"],
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": ["transparent"],
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "resolution": "resolution"
+      },
+      "set": {
+        "objects": ["the main subject"]
+      },
+      "note": "one transparent PNG per object named (the main subject unless named); the prompt adds instructions, 500 characters",
+      "options": [
+        {
+          "key": "objects",
+          "label": "Object to cut out",
+          "type": "text",
+          "hint": "named in a few words; the main subject when empty",
+          "wrap": true
+        },
+        {
+          "key": "placement",
+          "label": "Placement",
+          "type": "choice",
+          "values": [
+            {
+              "value": "original",
+              "label": "Where it was",
+              "icon": "crosshair"
+            },
+            {
+              "value": "centered",
+              "label": "Centered",
+              "icon": "square"
+            }
+          ],
+          "default": "original",
+          "hint": "kept at its place on a frame like the image's, or centered"
+        }
+      ],
+      "skip": {
+        "marked_image_url": "a copy of the image with the object circled in red: the object is named in words"
+      },
+      "price": [
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "nano-banana-3-segment, segment, 1K"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "nano-banana-3-segment, segment, 2K"
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "nano-banana-3-segment, segment, 4K"
+        },
+        {
+          "when": {
+            "resolution": "8K"
+          },
+          "row": "nano-banana-3-segment, segment, 8K"
+        }
+      ]
+    },
+    {
+      "id": "google/nano-banana-3-layer-decomposition",
+      "lab": "Google",
+      "name": "Nano Banana 3 Layer Decomposition",
+      "kie": "nano-banana-3-layer-decomposition",
+      "role": "edit",
+      "resolutions": ["1K","2K","4K","8K"],
+      "aspect_ratios": ["1:8","1:4","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","21:9","4:1","8:1","auto"],
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio"
+      },
+      "note": "a background with the elements removed, plus a transparent PNG per element at its place; billed per layer returned (the background counts)",
+      "options": [
+        {
+          "key": "num_layers",
+          "label": "Layers",
+          "type": "choice",
+          "values": [
+            {
+              "value": "auto",
+              "label": "Auto"
+            },
+            {
+              "value": 3,
+              "label": "3",
+              "icon": "layers"
+            },
+            {
+              "value": 4,
+              "label": "4",
+              "icon": "layers"
+            },
+            {
+              "value": 5,
+              "label": "5",
+              "icon": "layers"
+            },
+            {
+              "value": 6,
+              "label": "6",
+              "icon": "layers"
+            }
+          ],
+          "default": "auto",
+          "hint": "the background included; Auto lets the model decide"
+        }
+      ],
+      "skip": {
+        "layer_prompts": "one description per layer: the prompt says what to separate"
+      },
+      "price": [
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "nano-banana-3-layer-decomposition, layer-decomposition, 1K",
+          "count": "num_layers",
+          "max": 6
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "nano-banana-3-layer-decomposition, layer-decomposition, 2K",
+          "count": "num_layers",
+          "max": 6
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "nano-banana-3-layer-decomposition, layer-decomposition, 4K",
+          "count": "num_layers",
+          "max": 6
+        },
+        {
+          "when": {
+            "resolution": "8K"
+          },
+          "row": "nano-banana-3-layer-decomposition, layer-decomposition, 8K",
+          "count": "num_layers",
+          "max": 6
+        }
+      ]
+    },
+    {
+      "id": "kwaivgi/kling-image-4.0",
+      "lab": "Kling",
+      "name": "Image 4.0",
+      "kie": "kling-4-0/image",
+      "role": "both",
+      "resolutions": ["2K","4K","8K"],
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","auto"],
+      "max_images": 9,
+      "references": 10,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "n": "count"
+      },
+      "values": {
+        "resolution": {
+          "2K": "2k",
+          "4K": "4k",
+          "8K": "8k"
+        }
+      },
+      "note": "images cited @image_1…; 8K comes as JPEG; a series takes 2 to 10 at once",
+      "cite": {
+        "images": "@image_{n}"
+      },
+      "options": [
+        {
+          "key": "mode",
+          "label": "Mode",
+          "type": "choice",
+          "values": [
+            {
+              "value": "default",
+              "label": "Separate",
+              "icon": "image"
+            },
+            {
+              "value": "series",
+              "label": "A series",
+              "icon": "layers"
+            }
+          ],
+          "default": "default",
+          "hint": "a series: one coherent set, 2 to 10 at once"
+        }
+      ],
+      "skip": {
+        "elements": "Kling's one-time subjects: the Library's Elements go as reference images, cited @image_n"
+      },
+      "price": [
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": ["kling image 4.0, image, 2K","kling image 4.0, image, reference image or element (each)"]
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": ["kling image 4.0, image, 4K","kling image 4.0, image, reference image or element (each)"]
+        },
+        {
+          "when": {
+            "resolution": "8K"
+          },
+          "row": ["kling image 4.0, image, 8K","kling image 4.0, image, reference image or element (each)"]
+        }
+      ]
+    },
+    {
+      "id": "minimax/minimax-h3-image",
+      "lab": "MiniMax",
+      "name": "MiniMax H3 Image",
+      "kie": {
+        "text": "minimax-h3/text-to-image",
+        "refs": "minimax-h3/image-edit"
+      },
+      "role": "both",
+      "resolutions": ["1K","2K","4K"],
+      "aspect_ratios": ["9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","21:9","auto"],
+      "max_images": 1,
+      "references": 16,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "seed": "seed"
+      },
+      "note": "images cited <Picture 1>…; each reference image billed too; a seed repeats only with the rewrite off",
+      "cite": {
+        "images": "<Picture {n}>"
+      },
+      "options": [
+        {
+          "key": "expand_prompt",
+          "label": "Prompt rewrite",
+          "type": "switch",
+          "default": true,
+          "hint": "the model writes the prompt out richer"
+        },
+        {
+          "key": "output_format",
+          "values": ["png","jpeg"],
+          "default": "png"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "1K"
+          },
+          "row": ["MiniMax H3 Image, image edit, 1K / 2K (≤4.5 MP)","MiniMax H3 Image, image edit, reference image (each)"]
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "2K"
+          },
+          "row": ["MiniMax H3 Image, image edit, 1K / 2K (≤4.5 MP)","MiniMax H3 Image, image edit, reference image (each)"]
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "4K"
+          },
+          "row": ["MiniMax H3 Image, image edit, 4K (≤20 MP)","MiniMax H3 Image, image edit, reference image (each)"]
+        },
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "MiniMax H3 Image, text to image, 1K / 2K (≤4.5 MP)"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "MiniMax H3 Image, text to image, 1K / 2K (≤4.5 MP)"
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "MiniMax H3 Image, text to image, 4K (≤20 MP)"
+        }
+      ]
+    },
+    {
+      "id": "kie/image-upscale",
+      "lab": "Kie",
+      "name": "Image Upscale",
+      "kie": "kie/image-upscale",
+      "role": "edit",
+      "resolutions": ["1K","2K","4K","8K"],
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "images": "image_url",
+        "resolution": "upscale_factor"
+      },
+      "values": {
+        "resolution": {
+          "1K": "1",
+          "2K": "2",
+          "4K": "4",
+          "8K": "8"
+        }
+      },
+      "note": "the factor from the size asked: 1K ×1 (cleaned, same size), 2K ×2, 4K ×4, 8K ×8; billed by the output's size, 67 MP at most; text kept as written",
+      "price": [
+        {
+          "when": {
+            "resolution": "8K"
+          },
+          "row": "Kie Image Upscale, image-upscale, 8K (≤67.11 MP)"
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "Kie Image Upscale, image-upscale, 4K (≤16.78 MP)"
+        },
+        {
+          "row": "Kie Image Upscale, image-upscale, 2K (≤4.19 MP)"
+        }
+      ]
+    },
+    {
+      "id": "bytedance-seed/seedream-5-5-layer-decomposition",
+      "lab": "ByteDance Seed",
+      "name": "Seedream 5.5 Layer Decomposition",
+      "kie": "seedream/5-5-layer-decomposition",
+      "role": "edit",
+      "resolutions": ["1K","1.5K","2K"],
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "resolution": "size"
+      },
+      "note": "a base image and its layers (transparent PNGs); billed per image returned, plus the image sent",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","jpeg"],
+          "default": "png"
+        },
+        {
+          "key": "max_images",
+          "label": "Most layers",
+          "type": "number",
+          "min": 2,
+          "max": 100,
+          "step": 1,
+          "default": 30,
+          "hint": "the base image included; billed per layer returned"
+        },
+        {
+          "key": "text_recognition",
+          "label": "Text layers",
+          "type": "switch",
+          "default": false,
+          "hint": "reads the text into layers of its own"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": ["seedream 5.5, layer-decomposition, 1K","seedream 5.5, input image, Image to image / layer decomposition"],
+          "count": "max_images",
+          "max": 30
+        },
+        {
+          "when": {
+            "resolution": "1.5K"
+          },
+          "row": ["seedream 5.5, layer-decomposition, 1.5K","seedream 5.5, input image, Image to image / layer decomposition"],
+          "count": "max_images",
+          "max": 30
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": ["seedream 5.5, layer-decomposition, 2K","seedream 5.5, input image, Image to image / layer decomposition"],
+          "count": "max_images",
+          "max": 30
+        }
+      ]
+    },
+    {
+      "id": "bytedance-seed/seedream-5-5",
+      "lab": "ByteDance Seed",
+      "name": "Seedream 5.5",
+      "kie": {
+        "text": "seedream/5-5-text-to-image",
+        "refs": "seedream/5-5-image-to-image"
+      },
+      "role": "both",
+      "resolutions": ["1K","1.5K","2K","3K"],
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9"],
+      "max_images": 1,
+      "references": 10,
+      "quality": null,
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "aspect_ratio": "aspect_ratio",
+        "resolution": "size",
+        "background": "background"
+      },
+      "note": "a ratio is required without images; transparent only in PNG; each image sent billed too",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","jpeg"],
+          "default": "png"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "1K"
+          },
+          "row": ["seedream 5.5, Image to image, 1K","seedream 5.5, input image, Image to image / layer decomposition"]
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "1.5K"
+          },
+          "row": ["seedream 5.5, Image to image, 1.5K","seedream 5.5, input image, Image to image / layer decomposition"]
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "2K"
+          },
+          "row": ["seedream 5.5, Image to image, 2K","seedream 5.5, input image, Image to image / layer decomposition"]
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "3K"
+          },
+          "row": ["seedream 5.5, Image to image, 3K","seedream 5.5, input image, Image to image / layer decomposition"]
+        },
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "seedream 5.5, Text to image, 1K"
+        },
+        {
+          "when": {
+            "resolution": "1.5K"
+          },
+          "row": "seedream 5.5, Text to image, 1.5K"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "seedream 5.5, Text to image, 2K"
+        },
+        {
+          "when": {
+            "resolution": "3K"
+          },
+          "row": "seedream 5.5, Text to image, 3K"
+        }
+      ]
+    },
+    {
+      "id": "openai/gpt-image-2.6-economy",
+      "lab": "OpenAI",
+      "name": "GPT Image 2.6 Economy",
+      "kie": {
+        "text": "gpt-image-2-6/economy-text-to-image",
+        "refs": "gpt-image-2-6/economy-image-to-image"
+      },
+      "role": "both",
+      "aspect_ratios": ["9:16","2:3","1:1","4:3","3:2","16:9","21:9","auto"],
+      "max_images": 1,
+      "references": 16,
+      "quality": null,
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "input_urls[]",
+        "aspect_ratio": "aspect_ratio",
+        "background": "background"
+      },
+      "note": "1K only, PNG",
+      "skip": {
+        "output_format": "PNG, or a GIF without images: GIF is not offered",
+        "frame_count": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
+        "frame_duration_ms": "a GIF setting: GIF is not offered (its settings only go with output_format gif)"
+      },
+      "price": [
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "row": "gpt-image-2-6-economy, image-to-image, 1K"
+        },
+        {
+          "row": "gpt-image-2-6-economy, text-to-image, 1K"
+        }
+      ]
+    },
+    {
+      "id": "openai/gpt-image-2.6-sunburst",
+      "lab": "OpenAI",
+      "name": "GPT Image 2.6 Sunburst",
+      "kie": {
+        "text": "gpt-image-2-6/sunburst-text-to-image",
+        "refs": "gpt-image-2-6/sunburst-image-to-image"
+      },
+      "role": "both",
+      "resolutions": ["1K","2K","4K"],
+      "aspect_ratios": ["1:3","9:21","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","3:1","auto"],
+      "max_images": 1,
+      "references": 16,
+      "quality": ["low","medium","high","xhigh","max","auto"],
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "input_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "quality": "quality",
+        "background": "background"
+      },
+      "note": "billed by tokens: the image made, the images and words sent (estimated from OpenAI's token counts by quality, scaled by size); transparent only in PNG or WebP",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","jpeg","webp"],
+          "default": "png"
+        },
+        {
+          "key": "complexity",
+          "label": "Planning",
+          "type": "choice",
+          "values": [
+            {
+              "value": "low",
+              "label": "Low"
+            },
+            {
+              "value": "medium",
+              "label": "Medium"
+            },
+            {
+              "value": "high",
+              "label": "High"
+            }
+          ],
+          "default": "high",
+          "hint": "how much it plans the image before drawing"
+        },
+        {
+          "key": "output_compression",
+          "hint": "JPEG or WebP only: 100 keeps every detail"
+        }
+      ],
+      "skip": {
+        "mask_url": "a separate black-and-white mask file: the engine paints the area on the image itself",
+        "markup": "a drawing laid over the first image: the painted area goes on the image itself",
+        "svg": "an SVG drawn by a language model, billed by its own tokens: not offered",
+        "size": "a GIF frame size: GIF is not offered",
+        "frame_count": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
+        "frame_duration_ms": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
+        "moderation": "the provider's moderation, left at its default"
+      },
+      "price": [
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Output","gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Input","gpt-image-2-6-sunburst, text-to-image / image-to-image, Text Input"]
+        },
+        {
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Output","gpt-image-2-6-sunburst, text-to-image / image-to-image, Text Input"]
+        }
+      ]
+    },
+    {
+      "id": "openai/gpt-image-2.6-flare",
+      "lab": "OpenAI",
+      "name": "GPT Image 2.6 Flare",
+      "kie": {
+        "text": "gpt-image-2-6/flare-text-to-image",
+        "refs": "gpt-image-2-6/flare-image-to-image"
+      },
+      "role": "both",
+      "resolutions": ["1K","2K","4K"],
+      "aspect_ratios": ["1:3","9:21","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","3:1","auto"],
+      "max_images": 1,
+      "references": 16,
+      "quality": ["low","medium","high","xhigh","max","auto"],
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "input_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "quality": "quality",
+        "background": "background"
+      },
+      "note": "billed by tokens: the image made, the images and words sent (estimated from OpenAI's token counts by quality, scaled by size); transparent only in PNG or WebP",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","jpeg","webp"],
+          "default": "png"
+        },
+        {
+          "key": "complexity",
+          "label": "Planning",
+          "type": "choice",
+          "values": [
+            {
+              "value": "low",
+              "label": "Low"
+            },
+            {
+              "value": "medium",
+              "label": "Medium"
+            },
+            {
+              "value": "high",
+              "label": "High"
+            }
+          ],
+          "default": "high",
+          "hint": "how much it plans the image before drawing"
+        },
+        {
+          "key": "output_compression",
+          "hint": "JPEG or WebP only: 100 keeps every detail"
+        }
+      ],
+      "skip": {
+        "mask_url": "a separate black-and-white mask file: the engine paints the area on the image itself",
+        "markup": "a drawing laid over the first image: the painted area goes on the image itself",
+        "svg": "an SVG drawn by a language model, billed by its own tokens: not offered",
+        "size": "a GIF frame size: GIF is not offered",
+        "frame_count": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
+        "frame_duration_ms": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
+        "moderation": "the provider's moderation, left at its default"
+      },
+      "price": [
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-flare, text-to-image / image-to-image, Image Output","gpt-image-2-6-flare, text-to-image / image-to-image, Image Input","gpt-image-2-6-flare, text-to-image / image-to-image, Text Input"]
+        },
+        {
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-flare, text-to-image / image-to-image, Image Output","gpt-image-2-6-flare, text-to-image / image-to-image, Text Input"]
+        }
+      ]
+    },
+    {
+      "id": "bytedance-seed/seedream-5-0-flash-layer-decomposition",
+      "lab": "ByteDance Seed",
+      "name": "Seedream 5.0 Flash Layer Decomposition",
+      "kie": "seedream/5-flash-layer-decomposition",
+      "role": "edit",
+      "resolutions": ["1K","1.5K","2K"],
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "resolution": "size"
+      },
+      "note": "a base image and its layers (PNG); billed per image returned, the model decides how many",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","jpeg"],
+          "default": "jpeg"
+        }
+      ],
+      "price": [
+        {
+          "row": "seedream 5 Flash, layer-decomposition, 2K",
+          "unknown": "3.24 credits ($0.016) a layer returned: the model decides how many"
+        }
+      ]
+    },
+    {
+      "id": "qwen/qwen-image-2.1",
+      "lab": "Qwen",
+      "name": "Qwen Image 2.1",
+      "kie": {
+        "text": "qwen2-1/text-to-image",
+        "refs": "qwen2-1/image-to-image"
+      },
+      "role": "both",
+      "resolutions": ["1K","2K"],
+      "aspect_ratios": ["9:21","9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9"],
+      "max_images": 1,
+      "references": 10,
+      "quality": null,
+      "background": ["opaque","transparent"],
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "aspect_ratio": "aspect_ratio",
+        "resolution": "resolution",
+        "background": "background",
+        "seed": "seed"
+      },
+      "note": "transparent only in PNG or WebP; with images the ratio follows the first one",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","webp","jpeg"],
+          "default": "png"
+        },
+        "enhance_prompt"
+      ],
+      "skip": {
+        "mask_url": "a separate black-and-white mask file: the engine paints the area on the image itself"
+      },
+      "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "1K"
+          },
+          "row": "Qwen-Image-2.1, image to image, 1K"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "2K"
+          },
+          "row": "Qwen-Image-2.1, image to image, 2K"
+        },
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "Qwen-Image-2.1, text to image, 1K"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "Qwen-Image-2.1, text to image, 2K"
+        }
+      ]
+    },
+    {
+      "id": "qwen/qwen-image-3",
+      "lab": "Qwen",
+      "name": "Qwen Image 3",
+      "kie": {
+        "text": "qwen3/text-to-image",
+        "refs": "qwen3/image-to-image"
+      },
+      "role": "both",
+      "resolutions": ["1K","2K"],
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9"],
+      "max_images": 1,
+      "references": 3,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "image_size",
+        "seed": "seed"
+      },
+      "set": {
+        "output_format": "png"
+      },
+      "note": "output_format is sent always (Kie asks for it)",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","jpeg"],
+          "default": "png"
+        },
+        "prompt_extend",
+        "negative_prompt"
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "1K"
+          },
+          "row": ["Qwen image 3.0, output, 1K","Qwen image 3.0, input, 1K"]
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "2K"
+          },
+          "row": ["Qwen image 3.0, output, 2K","Qwen image 3.0, input, 2K"]
+        },
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "Qwen image 3.0, text to image, 1K"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "Qwen image 3.0, text to image, 2K"
+        }
+      ]
+    },
+    {
+      "id": "openai/gpt-image-2",
+      "lab": "OpenAI",
+      "name": "GPT Image 2",
+      "kie": {
+        "text": "gpt-image-2-text-to-image",
+        "refs": "gpt-image-2-image-to-image"
+      },
+      "role": "both",
+      "resolutions": ["1K","2K","4K"],
+      "aspect_ratios": ["1:3","9:21","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","3:1","auto"],
+      "max_images": 1,
+      "references": 16,
+      "quality": null,
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "input_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "background": "background"
+      },
+      "note": "background only at 1K; 2K drops 5:4, 4:5, 3:1, 1:3, 9:21; 4K drops 3:1, 1:3, 9:21",
+      "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "1K"
+          },
+          "row": "gpt image 2, image-to-image, 1k"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "2K"
+          },
+          "row": "gpt image 2, image-to-image, 2k"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "4K"
+          },
+          "row": "gpt image 2, image-to-image, 4k"
+        },
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "gpt image 2, text-to-image, 1k"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "gpt image 2, text-to-image, 2k"
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "gpt image 2, text-to-image, 4k"
+        }
+      ]
+    },
+    {
+      "id": "alibaba/wan-2.7-image",
+      "lab": "Alibaba",
+      "name": "Wan 2.7 Image",
+      "kie": "wan/2-7-image",
+      "role": "both",
+      "resolutions": ["1K","2K"],
+      "aspect_ratios": ["1:8","9:16","3:4","1:1","4:3","16:9","21:9","8:1"],
+      "max_images": 4,
+      "references": 9,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "input_urls[]",
+        "aspect_ratio": "aspect_ratio",
+        "resolution": "resolution",
+        "n": "n",
+        "seed": "seed"
+      },
+      "set": {
+        "n": 1
+      },
+      "note": "n defaults to 4 on Kie: always send it; aspect_ratio only without input images; 4K is Wan 2.7 Image Pro's",
+      "options": ["enable_sequential","thinking_mode","color_palette"],
+      "skip": {
+        "bbox_list": "boxes drawn on each image to edit there: Inpaint's painted area does it"
+      },
+      "price": [
+        {
+          "row": "wan 2.7 image"
+        }
+      ]
+    },
+    {
+      "id": "qwen/qwen-image-2",
+      "lab": "Qwen",
+      "name": "Qwen Image 2",
+      "kie": {
+        "text": "qwen2/text-to-image",
+        "refs": "qwen2/image-edit"
+      },
+      "role": "both",
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9"],
+      "max_images": 1,
+      "references": 3,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url[]",
+        "aspect_ratio": "image_size",
+        "seed": "seed"
+      },
+      "set": {
+        "output_format": "png"
+      },
+      "note": "words only: 9:16, 3:4, 1:1, 4:3, 16:9; an edit's prompt 800 characters at most; output_format sent always",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","jpeg"],
+          "default": "png"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "row": "Qwen Image 2, image-to-image"
+        },
+        {
+          "row": "Qwen Image 2, text-to-image"
+        }
+      ]
+    },
+    {
+      "id": "google/gemini-3.1-flash-image",
+      "lab": "Google",
+      "name": "Nano Banana 2 (Gemini 3.1 Flash Image)",
+      "kie": "nano-banana-2",
+      "role": "both",
+      "resolutions": ["1K","2K","4K"],
+      "aspect_ratios": ["1:8","1:4","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","21:9","4:1","8:1","auto"],
+      "max_images": 1,
+      "references": 10,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_input[]",
+        "aspect_ratio": "aspect_ratio",
+        "resolution": "resolution"
+      },
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["jpg","png"],
+          "default": "jpg"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "Google nano banana 2, 1K"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "Google nano banana 2, 2K"
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "Google nano banana 2, 4K"
+        }
+      ]
+    },
+    {
+      "id": "x-ai/grok-imagine-image",
+      "lab": "SpaceXAI",
+      "name": "Grok Imagine Image",
+      "kie": {
+        "text": "grok-imagine/text-to-image",
+        "refs": "grok-imagine/image-to-image"
+      },
+      "role": "both",
+      "aspect_ratios": ["9:16","2:3","1:1","3:2","16:9"],
+      "max_images": 1,
+      "references": 5,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "aspect_ratio": "aspect_ratio"
+      },
+      "note": "two images a generation from words; images cited @image1…; the quality mode only from words",
+      "cite": {
+        "images": "@image{n}"
+      },
+      "options": [
+        {
+          "key": "enable_pro",
+          "label": "Quality mode",
+          "type": "switch",
+          "default": false,
+          "hint": "from words only: slower and finer, priced higher"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "row": "grok-imagine, image-to-image"
+        },
+        {
+          "when": {
+            "enable_pro": true
+          },
+          "row": "grok-imagine, text-to-image(quality)"
+        },
+        {
+          "row": "grok-imagine, text-to-image"
+        }
+      ]
+    },
+    {
+      "id": "alibaba/z-image",
+      "lab": "Alibaba",
+      "name": "Z-Image",
+      "kie": "z-image",
+      "role": "create",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "max_images": 1,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "aspect_ratio": "aspect_ratio"
+      },
+      "note": "PNG; prompt 1,000 characters at most",
+      "price": [
+        {
+          "row": "Qwen z-image, text-to-image, 1.0s"
+        }
+      ]
+    },
+    {
+      "id": "black-forest-labs/flux.2-flex",
+      "lab": "Black Forest Labs",
+      "name": "FLUX.2 Flex",
+      "kie": {
+        "text": "flux-2/flex-text-to-image",
+        "refs": "flux-2/flex-image-to-image"
+      },
+      "role": "both",
+      "resolutions": ["1K","2K"],
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","auto"],
+      "max_images": 1,
+      "references": 8,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "input_urls[]",
+        "aspect_ratio": "aspect_ratio",
+        "resolution": "resolution"
+      },
+      "note": "auto follows the first image (with images only); PNG or JPEG; prompt 3 to 5,000 characters",
+      "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "1K"
+          },
+          "row": "Black Forest Labs Flux 2 Flex, image to image, 1.0s-1K"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "2K"
+          },
+          "row": "Black Forest Labs Flux 2 Flex, image to image, 1.0s-2K"
+        },
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "Black Forest Labs Flux 2 Flex, text to image, 1.0s-1K"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "Black Forest Labs Flux 2 Flex, text to image, 1.0s-2K"
+        }
+      ]
+    },
+    {
+      "id": "black-forest-labs/flux.2-pro",
+      "lab": "Black Forest Labs",
+      "name": "FLUX.2 Pro",
+      "kie": {
+        "text": "flux-2/pro-text-to-image",
+        "refs": "flux-2/pro-image-to-image"
+      },
+      "role": "both",
+      "resolutions": ["1K","2K"],
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","auto"],
+      "max_images": 1,
+      "references": 8,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "input_urls[]",
+        "aspect_ratio": "aspect_ratio",
+        "resolution": "resolution"
+      },
+      "note": "auto follows the first image (with images only); PNG or JPEG; prompt 3 to 5,000 characters",
+      "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "1K"
+          },
+          "row": "Black Forest Labs flux-2 pro, image to image, 1.0s-1K"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "2K"
+          },
+          "row": "Black Forest Labs flux-2 pro, image to image, 1.0s-2K"
+        },
+        {
+          "when": {
+            "resolution": "1K"
+          },
+          "row": "Black Forest Labs flux-2 pro, text-to-image, 1.0s-1K"
+        },
+        {
+          "when": {
+            "resolution": "2K"
+          },
+          "row": "Black Forest Labs flux-2 pro, text-to-image, 1.0s-2K"
+        }
+      ]
+    },
+    {
+      "id": "bytedance-seed/seedream-4.0",
+      "lab": "ByteDance Seed",
+      "name": "Seedream 4.0",
+      "kie": {
+        "text": "bytedance/seedream-v4-text-to-image",
+        "refs": "bytedance/seedream-v4-edit"
+      },
+      "role": "both",
+      "resolutions": ["1K","2K","4K"],
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9"],
+      "max_images": 6,
+      "references": 10,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "aspect_ratio": "image_size",
+        "resolution": "image_resolution",
+        "n": "max_images",
+        "seed": "seed"
+      },
+      "values": {
+        "aspect_ratio": {
+          "9:16": "portrait_16_9",
+          "3:4": "portrait_4_3",
+          "1:1": "square_hd",
+          "4:3": "landscape_4_3",
+          "16:9": "landscape_16_9",
+          "2:3": "portrait_3_2",
+          "3:2": "landscape_3_2",
+          "21:9": "landscape_21_9"
+        }
+      },
+      "note": "several at once: say the number in the prompt too; seed up to 1,000,000",
+      "price": [
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "row": "seedream v4, edit"
+        },
+        {
+          "row": "seedream v4, text-to-image"
+        }
+      ]
+    },
+    {
+      "id": "bytedance-seed/seedream-3.0",
+      "lab": "ByteDance Seed",
+      "name": "Seedream 3.0",
+      "kie": "bytedance/seedream",
+      "role": "create",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "max_images": 1,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "aspect_ratio": "image_size",
+        "seed": "seed"
+      },
+      "values": {
+        "aspect_ratio": {
+          "9:16": "portrait_16_9",
+          "3:4": "portrait_4_3",
+          "1:1": "square_hd",
+          "4:3": "landscape_4_3",
+          "16:9": "landscape_16_9"
+        }
+      },
+      "note": "WebP",
+      "options": [
+        {
+          "key": "guidance_scale",
+          "label": "Prompt adherence",
+          "type": "slider",
+          "min": 1,
+          "max": 10,
+          "step": 0.1,
+          "default": 2.5,
+          "hint": "higher follows the words more closely"
+        }
+      ],
+      "price": [
+        {
+          "row": "seedream 3.0"
+        }
+      ]
+    },
+    {
+      "id": "qwen/qwen-image",
+      "lab": "Qwen",
+      "name": "Qwen Image",
+      "kie": {
+        "text": "qwen/text-to-image",
+        "refs": "qwen/image-to-image"
+      },
+      "role": "both",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "aspect_ratio": "image_size",
+        "seed": "seed"
+      },
+      "values": {
+        "aspect_ratio": {
+          "9:16": "portrait_16_9",
+          "3:4": "portrait_4_3",
+          "1:1": "square_hd",
+          "4:3": "landscape_4_3",
+          "16:9": "landscape_16_9"
+        }
+      },
+      "note": "with an image the size follows it",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","jpeg"],
+          "default": "png"
+        },
+        "negative_prompt",
+        {
+          "key": "acceleration",
+          "label": "Acceleration",
+          "type": "choice",
+          "values": [
+            {
+              "value": "none",
+              "label": "None",
+              "icon": "snail"
+            },
+            {
+              "value": "regular",
+              "label": "Regular",
+              "icon": "gauge"
+            },
+            {
+              "value": "high",
+              "label": "High",
+              "icon": "rabbit"
+            }
+          ],
+          "default": "none",
+          "hint": "faster, a little lower quality"
+        },
+        {
+          "key": "num_inference_steps",
+          "label": "Steps",
+          "type": "slider",
+          "min": 2,
+          "max": 250,
+          "step": 1,
+          "default": 30,
+          "hint": "more is slower and finer"
+        },
+        {
+          "key": "guidance_scale",
+          "label": "Prompt adherence",
+          "type": "slider",
+          "min": 0,
+          "max": 20,
+          "step": 0.1,
+          "default": 2.5,
+          "hint": "higher follows the words more closely"
+        },
+        {
+          "key": "strength",
+          "label": "Change",
+          "type": "slider",
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "default": 0.8,
+          "hint": "with an image: 1 remakes it, 0 keeps it"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "row": "Qwen Image, image-to-image"
+        },
+        {
+          "row": "Qwen Image, text-to-image"
+        }
+      ]
+    },
+    {
+      "id": "qwen/qwen-image-edit",
+      "lab": "Qwen",
+      "name": "Qwen Image Edit",
+      "kie": "qwen/image-edit",
+      "role": "edit",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "max_images": 4,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "aspect_ratio": "image_size",
+        "n": "num_images",
+        "seed": "seed"
+      },
+      "values": {
+        "aspect_ratio": {
+          "9:16": "portrait_16_9",
+          "3:4": "portrait_4_3",
+          "1:1": "square_hd",
+          "4:3": "landscape_4_3",
+          "16:9": "landscape_16_9"
+        },
+        "n": "string"
+      },
+      "note": "prompt 2,000 characters at most",
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["jpeg","png"],
+          "default": "png"
+        },
+        "negative_prompt",
+        {
+          "key": "acceleration",
+          "label": "Acceleration",
+          "type": "choice",
+          "values": [
+            {
+              "value": "none",
+              "label": "None",
+              "icon": "snail"
+            },
+            {
+              "value": "regular",
+              "label": "Regular",
+              "icon": "gauge"
+            },
+            {
+              "value": "high",
+              "label": "High",
+              "icon": "rabbit"
+            }
+          ],
+          "default": "none",
+          "hint": "faster, a little lower quality"
+        },
+        {
+          "key": "num_inference_steps",
+          "label": "Steps",
+          "type": "slider",
+          "min": 2,
+          "max": 49,
+          "step": 1,
+          "default": 25,
+          "hint": "more is slower and finer"
+        },
+        {
+          "key": "guidance_scale",
+          "label": "Prompt adherence",
+          "type": "slider",
+          "min": 0,
+          "max": 20,
+          "step": 0.1,
+          "default": 4,
+          "hint": "higher follows the words more closely"
+        }
+      ],
+      "price": [
+        {
+          "row": "Qwen image-edit, image-to-image"
+        }
+      ]
+    },
+    {
+      "id": "google/gemini-2.5-flash-image",
+      "lab": "Google",
+      "name": "Nano Banana (Gemini 2.5 Flash Image)",
+      "kie": {
+        "text": "google/nano-banana",
+        "refs": "google/nano-banana-edit"
+      },
+      "role": "both",
+      "aspect_ratios": ["9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","21:9","auto"],
+      "max_images": 1,
+      "references": 10,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "aspect_ratio": "aspect_ratio"
+      },
+      "options": [
+        {
+          "key": "output_format",
+          "values": ["png","jpeg"],
+          "default": "png"
+        }
+      ],
+      "skip": {
+        "image_size": "the ratio's old name, replaced by aspect_ratio"
+      },
+      "price": [
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "row": "Google nano banana edit, image-to-image"
+        },
+        {
+          "row": "Google nano banana, text-to-image"
+        }
+      ]
+    },
+    {
+      "id": "google/imagen-4-fast",
+      "lab": "Google",
+      "name": "Imagen 4 Fast",
+      "kie": "google/imagen4-fast",
+      "role": "create",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "max_images": 1,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "aspect_ratio": "aspect_ratio",
+        "seed": "seed"
+      },
+      "options": ["negative_prompt"],
+      "price": [
+        {
+          "row": "google imagen4, text-to-image, Fast"
+        }
+      ]
+    },
+    {
+      "id": "google/imagen-4",
+      "lab": "Google",
+      "name": "Imagen 4",
+      "kie": "google/imagen4",
+      "role": "create",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "max_images": 1,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "aspect_ratio": "aspect_ratio",
+        "seed": "seed"
+      },
+      "values": {
+        "seed": "string"
+      },
+      "options": ["negative_prompt"],
+      "price": [
+        {
+          "row": "google imagen4, text-to-image, default"
+        }
+      ]
+    },
+    {
+      "id": "google/imagen-4-ultra",
+      "lab": "Google",
+      "name": "Imagen 4 Ultra",
+      "kie": "google/imagen4-ultra",
+      "role": "create",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "max_images": 1,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "aspect_ratio": "aspect_ratio",
+        "seed": "seed"
+      },
+      "values": {
+        "seed": "string"
+      },
+      "options": ["negative_prompt"],
+      "price": [
+        {
+          "row": "google imagen4, text-to-image, Ultra"
+        }
+      ]
+    },
+    {
+      "id": "ideogram/character",
+      "lab": "Ideogram",
+      "name": "Character",
+      "kie": "ideogram/character",
+      "role": "edit",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "max_images": 4,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "reference_image_urls[]",
+        "aspect_ratio": "image_size",
+        "n": "num_images",
+        "seed": "seed"
+      },
+      "values": {
+        "aspect_ratio": {
+          "9:16": "portrait_16_9",
+          "3:4": "portrait_4_3",
+          "1:1": "square_hd",
+          "4:3": "landscape_4_3",
+          "16:9": "landscape_16_9"
+        },
+        "n": "string"
+      },
+      "note": "one character photo, placed in the scene the prompt describes; WebP",
+      "options": [
+        {
+          "key": "rendering_speed",
+          "label": "Speed",
+          "type": "choice",
+          "values": [
+            {
+              "value": "TURBO",
+              "label": "Turbo",
+              "icon": "rabbit"
+            },
+            {
+              "value": "BALANCED",
+              "label": "Balanced",
+              "icon": "gauge"
+            },
+            {
+              "value": "QUALITY",
+              "label": "Quality",
+              "icon": "gem"
+            }
+          ],
+          "default": "BALANCED",
+          "hint": "Quality is slower and dearer"
+        },
+        {
+          "key": "style",
+          "label": "Style",
+          "type": "choice",
+          "values": [
+            {
+              "value": "AUTO",
+              "label": "Auto"
+            },
+            {
+              "value": "REALISTIC",
+              "label": "Realistic",
+              "icon": "camera"
+            },
+            {
+              "value": "FICTION",
+              "label": "Fiction",
+              "icon": "wand"
+            }
+          ],
+          "default": "AUTO"
+        },
+        {
+          "key": "expand_prompt",
+          "label": "Prompt rewrite",
+          "type": "switch",
+          "default": true,
+          "hint": "the model writes the prompt out richer"
+        },
+        "negative_prompt"
+      ],
+      "price": [
+        {
+          "when": {
+            "rendering_speed": "TURBO"
+          },
+          "row": "ideogram character, image-to-image, TURBO"
+        },
+        {
+          "when": {
+            "rendering_speed": "QUALITY"
+          },
+          "row": "ideogram character, image-to-image, QUALITY"
+        },
+        {
+          "row": "ideogram character, image-to-image, BALANCED"
+        }
+      ]
+    },
+    {
+      "id": "ideogram/character-remix",
+      "lab": "Ideogram",
+      "name": "Character Remix",
+      "kie": "ideogram/character-remix",
+      "role": "edit",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "max_images": 4,
+      "references": 7,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": ["image_url","reference_image_urls[]","image_urls[]"],
+        "aspect_ratio": "image_size",
+        "n": "num_images",
+        "seed": "seed"
+      },
+      "values": {
+        "aspect_ratio": {
+          "9:16": "portrait_16_9",
+          "3:4": "portrait_4_3",
+          "1:1": "square_hd",
+          "4:3": "landscape_4_3",
+          "16:9": "landscape_16_9"
+        },
+        "n": "string"
+      },
+      "note": "the first image is remixed, the second is the character, the next ones (5 at most) give the style",
+      "options": [
+        {
+          "key": "rendering_speed",
+          "label": "Speed",
+          "type": "choice",
+          "values": [
+            {
+              "value": "TURBO",
+              "label": "Turbo",
+              "icon": "rabbit"
+            },
+            {
+              "value": "BALANCED",
+              "label": "Balanced",
+              "icon": "gauge"
+            },
+            {
+              "value": "QUALITY",
+              "label": "Quality",
+              "icon": "gem"
+            }
+          ],
+          "default": "BALANCED",
+          "hint": "Quality is slower and dearer"
+        },
+        {
+          "key": "style",
+          "label": "Style",
+          "type": "choice",
+          "values": [
+            {
+              "value": "AUTO",
+              "label": "Auto"
+            },
+            {
+              "value": "REALISTIC",
+              "label": "Realistic",
+              "icon": "camera"
+            },
+            {
+              "value": "FICTION",
+              "label": "Fiction",
+              "icon": "wand"
+            }
+          ],
+          "default": "AUTO"
+        },
+        {
+          "key": "expand_prompt",
+          "label": "Prompt rewrite",
+          "type": "switch",
+          "default": true,
+          "hint": "the model writes the prompt out richer"
+        },
+        "negative_prompt",
+        {
+          "key": "strength",
+          "label": "Keep the image",
+          "type": "slider",
+          "min": 0.1,
+          "max": 1,
+          "step": 0.1,
+          "default": 0.8,
+          "hint": "higher stays closer to the first image"
+        }
+      ],
+      "skip": {
+        "reference_mask_urls": "a mask of the character photo: not offered"
+      },
+      "price": [
+        {
+          "when": {
+            "rendering_speed": "TURBO"
+          },
+          "row": "ideogram character-remix, image-to-image, TURBO"
+        },
+        {
+          "when": {
+            "rendering_speed": "QUALITY"
+          },
+          "row": "ideogram character-remix, image-to-image, QUALITY"
+        },
+        {
+          "row": "ideogram character-remix, image-to-image, BALANCED"
+        }
+      ]
+    },
+    {
+      "id": "ideogram/v3",
+      "lab": "Ideogram",
+      "name": "V3",
+      "kie": {
+        "text": "ideogram/v3-text-to-image",
+        "refs": "ideogram/v3-remix"
+      },
+      "role": "both",
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "aspect_ratio": "image_size",
+        "seed": "seed"
+      },
+      "values": {
+        "aspect_ratio": {
+          "9:16": "portrait_16_9",
+          "3:4": "portrait_4_3",
+          "1:1": "square_hd",
+          "4:3": "landscape_4_3",
+          "16:9": "landscape_16_9"
+        }
+      },
+      "note": "with an image it is remixed; WebP",
+      "options": [
+        {
+          "key": "rendering_speed",
+          "label": "Speed",
+          "type": "choice",
+          "values": [
+            {
+              "value": "TURBO",
+              "label": "Turbo",
+              "icon": "rabbit"
+            },
+            {
+              "value": "BALANCED",
+              "label": "Balanced",
+              "icon": "gauge"
+            },
+            {
+              "value": "QUALITY",
+              "label": "Quality",
+              "icon": "gem"
+            }
+          ],
+          "default": "BALANCED",
+          "hint": "Quality is slower and dearer"
+        },
+        {
+          "key": "style",
+          "label": "Style",
+          "type": "choice",
+          "values": [
+            {
+              "value": "AUTO",
+              "label": "Auto"
+            },
+            {
+              "value": "GENERAL",
+              "label": "General",
+              "icon": "sparkles"
+            },
+            {
+              "value": "REALISTIC",
+              "label": "Realistic",
+              "icon": "camera"
+            },
+            {
+              "value": "DESIGN",
+              "label": "Design",
+              "icon": "palette"
+            }
+          ],
+          "default": "AUTO"
+        },
+        {
+          "key": "expand_prompt",
+          "label": "Prompt rewrite",
+          "type": "switch",
+          "default": true,
+          "hint": "the model writes the prompt out richer"
+        },
+        "negative_prompt",
+        {
+          "key": "strength",
+          "label": "Keep the image",
+          "type": "number",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01,
+          "default": null,
+          "hint": "with an image: higher stays closer to it, 0.01 to 1"
+        }
+      ],
+      "skip": {
+        "num_images": "several at once with an image only: Batch makes several"
+      },
+      "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "rendering_speed": "TURBO"
+          },
+          "row": "ideogram v3-remix, image-to-image, TURBO"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "rendering_speed": "QUALITY"
+          },
+          "row": "ideogram v3-remix, image-to-image, QUALITY"
+        },
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "row": "ideogram v3-remix, image-to-image, BALANCED"
+        },
+        {
+          "when": {
+            "rendering_speed": "TURBO"
+          },
+          "row": "ideogram v3, text-to-image, TURBO"
+        },
+        {
+          "when": {
+            "rendering_speed": "QUALITY"
+          },
+          "row": "ideogram v3, text-to-image, QUALITY"
+        },
+        {
+          "row": "ideogram v3, text-to-image, BALANCED"
+        }
+      ]
     }
   ],
   "video": [
@@ -1529,14 +3660,17 @@
       "kie": "bytedance/seedance-2-5",
       "role": "generate",
       "sound_or_frames": true,
-      "resolutions": ["480p","720p","1080p"],
+      "resolutions": ["480p","720p","1080p","4K"],
       "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
       "durations": [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],
       "frames": ["first_frame","last_frame"],
       "references": 30,
       "videos": 10,
       "audios": 10,
-      "ref_seconds": {"each":[2, 30],"total":30},
+      "ref_seconds": {
+        "each": [2,30],
+        "total": 30
+      },
       "sound": true,
       "seed": false,
       "follow": true,
@@ -1554,7 +3688,12 @@
         "duration": "duration",
         "sound": "generate_audio"
       },
-      "note": "frames and references (images, videos, audios) exclusive; reference videos 2–30 s, 30 s in total",
+      "values": {
+        "resolution": {
+          "4K": "4k"
+        }
+      },
+      "note": "frames and references (images, videos, audios) exclusive; reference videos 2–30 s, 30 s in total; 4K comes as HEVC 10-bit",
       "options": [
         "return_last_frame",
         {
@@ -1566,6 +3705,34 @@
         {
           "key": "draft",
           "hint": "a 480p preview first; its final made from it within 7 days"
+        },
+        {
+          "key": "omni_reference_task_type",
+          "label": "Use of the videos",
+          "type": "choice",
+          "values": [
+            {
+              "value": "auto",
+              "label": "Auto"
+            },
+            {
+              "value": "reference",
+              "label": "As references",
+              "icon": "layers"
+            },
+            {
+              "value": "edit",
+              "label": "Edit it",
+              "icon": "brush"
+            },
+            {
+              "value": "extend",
+              "label": "Extend it",
+              "icon": "arrow-right-to-line"
+            }
+          ],
+          "default": "auto",
+          "hint": "with a reference video: edit or extend it, or take it as a reference"
         }
       ],
       "draft": {
@@ -1615,11 +3782,25 @@
             "resolution": "1080p"
           },
           "row": "bytedance/seedance-2-5, 1080p no video"
+        },
+        {
+          "when": {
+            "resolution": "4K",
+            "input": "video"
+          },
+          "row": "bytedance/seedance-2-5, 4K with video",
+          "in": true
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "bytedance/seedance-2-5, 4K no video"
         }
       ]
     },
     {
-      "id": "google/gemini-omni-flash-1.1",
+      "id": "google/gemini-omni-1.1-flash",
       "lab": "Google",
       "name": "Gemini Omni 1.1 Flash",
       "kie": "google/gemini-omni-flash-1-1",
@@ -1658,345 +3839,31 @@
         "character_ids": "ids made by Google's own character tool, not by this API",
         "video_list": "parts of videos: a whole video goes as a reference"
       },
+      "aka": ["google/gemini-omni-flash-1.1"],
       "price": [
         {
           "when": {
-            "resolution": "360p",
-            "duration": 4
+            "resolution": "360p"
           },
-          "row": "google/gemini-omni-flash-1-1, video, 4s 360p no video input"
-        },
-        {
-          "when": {
-            "resolution": "360p",
-            "duration": 6
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 6s 360p no video input"
-        },
-        {
-          "when": {
-            "resolution": "360p",
-            "duration": 8
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 8s 360p no video input"
-        },
-        {
-          "when": {
-            "resolution": "360p",
-            "duration": 10
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 10s 360p no video input"
-        },
-        {
-          "when": {
-            "resolution": "720p",
-            "duration": 4
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 4s 720p no video input"
-        },
-        {
-          "when": {
-            "resolution": "720p",
-            "duration": 6
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 6s 720p no video input"
-        },
-        {
-          "when": {
-            "resolution": "720p",
-            "duration": 8
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 8s 720p no video input"
-        },
-        {
-          "when": {
-            "resolution": "720p",
-            "duration": 10
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 10s 720p no video input"
-        },
-        {
-          "when": {
-            "resolution": "1080p",
-            "duration": 4
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 4s 1080p no video input"
-        },
-        {
-          "when": {
-            "resolution": "1080p",
-            "duration": 6
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 6s 1080p no video input"
-        },
-        {
-          "when": {
-            "resolution": "1080p",
-            "duration": 8
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 8s 1080p no video input"
-        },
-        {
-          "when": {
-            "resolution": "1080p",
-            "duration": 10
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 10s 1080p no video input"
-        },
-        {
-          "when": {
-            "resolution": "4K",
-            "duration": 4
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 4s 4k no video input"
-        },
-        {
-          "when": {
-            "resolution": "4K",
-            "duration": 6
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 6s 4k no video input"
-        },
-        {
-          "when": {
-            "resolution": "4K",
-            "duration": 8
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 8s 4k no video input"
-        },
-        {
-          "when": {
-            "resolution": "4K",
-            "duration": 10
-          },
-          "row": "google/gemini-omni-flash-1-1, video, 10s 4k no video input"
-        }
-      ]
-    },
-    {
-      "id": "google/veo-3.1",
-      "lab": "Google",
-      "name": "Veo 3.1",
-      "kie": {
-        "text": {
-          "model": "veo-3-1",
-          "set": {
-            "generation_type": "TEXT_2_VIDEO"
-          }
-        },
-        "frames": {
-          "model": "veo-3-1",
-          "set": {
-            "generation_type": "FIRST_AND_LAST_FRAMES_2_VIDEO"
-          }
-        }
-      },
-      "role": "generate",
-      "resolutions": ["720p","1080p","4K"],
-      "aspect_ratios": ["9:16","16:9"],
-      "durations": [4,6,8],
-      "frames": ["first_frame","last_frame"],
-      "references": 0,
-      "videos": 0,
-      "audios": 0,
-      "sound": true,
-      "seed": false,
-      "follow": false,
-      "mix": false,
-      "upscale": null,
-      "set": {
-        "model": "veo3"
-      },
-      "fields": {
-        "prompt": "prompt",
-        "first_frame": "image_urls[]",
-        "last_frame": "image_urls[]",
-        "images": "image_urls[]",
-        "resolution": "resolution",
-        "aspect_ratio": "aspect_ratio",
-        "duration": "duration"
-      },
-      "values": {
-        "resolution": {
-          "4K": "4k"
-        }
-      },
-      "note": "audio always on; no reference images on Quality",
-      "options": [
-        "enable_translation",
-        {
-          "key": "watermark",
-          "label": "Watermark text",
-          "type": "text",
-          "hint": "written on the video"
-        }
-      ],
-      "price": [
-        {
-          "when": {
-            "mode": "frames",
-            "resolution": "720p"
-          },
-          "row": "Google veo 3.1, image-to-video, Quality-720p"
-        },
-        {
-          "when": {
-            "mode": "frames",
-            "resolution": "1080p"
-          },
-          "row": "Google veo 3.1, image-to-video, Quality-1080p"
-        },
-        {
-          "when": {
-            "mode": "frames",
-            "resolution": "4K"
-          },
-          "row": "Google veo 3.1, image-to-video, Quality-4K"
+          "row": "google/gemini-omni-flash-1-1, video, 360p"
         },
         {
           "when": {
             "resolution": "720p"
           },
-          "row": "Google veo 3.1, text-to-video, Quality-720p"
+          "row": "google/gemini-omni-flash-1-1, video, 720p"
         },
         {
           "when": {
             "resolution": "1080p"
           },
-          "row": "Google veo 3.1, text-to-video, Quality-1080p"
+          "row": "google/gemini-omni-flash-1-1, video, 1080p"
         },
         {
           "when": {
             "resolution": "4K"
           },
-          "row": "Google veo 3.1, text-to-video, Quality-4K"
-        }
-      ]
-    },
-    {
-      "id": "google/veo-3.1-fast",
-      "lab": "Google",
-      "name": "Veo 3.1 Fast",
-      "kie": {
-        "text": {
-          "model": "veo-3-1",
-          "set": {
-            "generation_type": "TEXT_2_VIDEO"
-          }
-        },
-        "frames": {
-          "model": "veo-3-1",
-          "set": {
-            "generation_type": "FIRST_AND_LAST_FRAMES_2_VIDEO"
-          }
-        },
-        "refs": {
-          "model": "veo-3-1",
-          "set": {
-            "generation_type": "REFERENCE_2_VIDEO"
-          }
-        }
-      },
-      "role": "generate",
-      "resolutions": ["720p","1080p","4K"],
-      "aspect_ratios": ["9:16","16:9"],
-      "durations": [4,6,8],
-      "frames": ["first_frame","last_frame"],
-      "references": 3,
-      "videos": 0,
-      "audios": 0,
-      "sound": true,
-      "seed": false,
-      "follow": false,
-      "mix": false,
-      "upscale": null,
-      "set": {
-        "model": "veo3_fast"
-      },
-      "fields": {
-        "prompt": "prompt",
-        "first_frame": "image_urls[]",
-        "last_frame": "image_urls[]",
-        "images": "image_urls[]",
-        "resolution": "resolution",
-        "aspect_ratio": "aspect_ratio",
-        "duration": "duration"
-      },
-      "values": {
-        "resolution": {
-          "4K": "4k"
-        }
-      },
-      "note": "audio always on; reference images: 8 s only",
-      "options": [
-        "enable_translation",
-        {
-          "key": "watermark",
-          "label": "Watermark text",
-          "type": "text",
-          "hint": "written on the video"
-        }
-      ],
-      "price": [
-        {
-          "when": {
-            "mode": "refs",
-            "resolution": "720p"
-          },
-          "row": "Google veo 3.1, reference-to-video, Fast-720p"
-        },
-        {
-          "when": {
-            "mode": "refs",
-            "resolution": "1080p"
-          },
-          "row": "Google veo 3.1, reference-to-video, Fast-1080p"
-        },
-        {
-          "when": {
-            "mode": "refs",
-            "resolution": "4K"
-          },
-          "row": "Google veo 3.1, reference-to-video, Fast-4k"
-        },
-        {
-          "when": {
-            "mode": "frames",
-            "resolution": "720p"
-          },
-          "row": "Google veo 3.1, image-to-video, Fast-720p"
-        },
-        {
-          "when": {
-            "mode": "frames",
-            "resolution": "1080p"
-          },
-          "row": "Google veo 3.1, image-to-video, Fast-1080p"
-        },
-        {
-          "when": {
-            "mode": "frames",
-            "resolution": "4K"
-          },
-          "row": "Google veo 3.1, image-to-video, Fast-4K"
-        },
-        {
-          "when": {
-            "resolution": "720p"
-          },
-          "row": "Google veo 3.1, text-to-video, Fast-720p"
-        },
-        {
-          "when": {
-            "resolution": "1080p"
-          },
-          "row": "Google veo 3.1, text-to-video, Fast-1080p"
-        },
-        {
-          "when": {
-            "resolution": "4K"
-          },
-          "row": "Google veo 3.1, text-to-video, Fast-4K"
+          "row": "google/gemini-omni-flash-1-1, video, 4k"
         }
       ]
     },
@@ -2633,14 +4500,17 @@
         "video": "kling-4.0/reference-to-video"
       },
       "role": "generate",
-      "resolutions": ["720p","1080p"],
-      "aspect_ratios": ["9:16","1:1","16:9","21:9"],
+      "resolutions": ["720p","1080p","4K"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
       "durations": [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],
       "frames": ["first_frame","last_frame"],
       "references": 10,
       "videos": 5,
       "audios": 0,
-      "ref_seconds": {"each":[2, 30],"total":30},
+      "ref_seconds": {
+        "each": [2,30],
+        "total": 30
+      },
       "materials": 15,
       "sound": true,
       "seed": false,
@@ -2665,14 +4535,43 @@
         "aspect_ratio": "aspect_ratio",
         "duration": "duration"
       },
-      "note": "every input must be cited in the prompt (@image_1, @video_1, @first_frame, @last_frame); audio always on without a reference video; elements [{name, description, image_urls (2–4) | video_url, tag, voice_url}] ≤ 7; voices [{name, audio_url}] ≤ 3",
+      "values": {
+        "resolution": {
+          "4K": "4k"
+        }
+      },
+      "note": "every input must be cited in the prompt (@image_1, @video_1, @first_frame, @last_frame); audio always on without a reference video; elements [{name, description, image_urls (2–4) | video_url, tag, voice_url}] ≤ 7; voices [{name, audio_url}] ≤ 3; 4K takes longer; HDR (1080p and 4K) comes as HEVC 10-bit",
       "cite": {
         "first_frame": "@first_frame",
         "last_frame": "@last_frame",
         "images": "@image_{n}",
         "video": "@video_{n}"
       },
-      "options": [{"key": "keep_original_sound", "default": true}],
+      "options": [
+        {
+          "key": "keep_original_sound",
+          "default": true
+        },
+        {
+          "key": "dynamic_range",
+          "label": "Dynamic range",
+          "type": "choice",
+          "values": [
+            {
+              "value": "sdr",
+              "label": "SDR",
+              "icon": "sun-dim"
+            },
+            {
+              "value": "hdr",
+              "label": "HDR",
+              "icon": "sun"
+            }
+          ],
+          "default": "sdr",
+          "hint": "HDR: 1080p and 4K only, HEVC 10-bit, billed extra"
+        }
+      ],
       "mid_frames": {
         "key": "keyframe_urls",
         "max": 8,
@@ -2694,9 +4593,32 @@
         {
           "when": {
             "mode": "frames",
+            "resolution": "1080p",
+            "dynamic_range": "hdr"
+          },
+          "row": ["kling 4.0, keyframe-to-video, 1080P","kling 4.0, HDR add-on, 1080P (output seconds only)"]
+        },
+        {
+          "when": {
+            "mode": "frames",
             "resolution": "1080p"
           },
           "row": "kling 4.0, keyframe-to-video, 1080P"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "4K",
+            "dynamic_range": "hdr"
+          },
+          "row": ["kling 4.0, keyframe-to-video, 4K","kling 4.0, HDR add-on, 4K (output seconds only)"]
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "4K"
+          },
+          "row": "kling 4.0, keyframe-to-video, 4K"
         },
         {
           "when": {
@@ -2708,9 +4630,32 @@
         {
           "when": {
             "input": "video",
+            "resolution": "1080p",
+            "dynamic_range": "hdr"
+          },
+          "row": ["kling 4.0, reference-to-video, 1080P with video input","kling 4.0, HDR add-on, 1080P (output seconds only)"]
+        },
+        {
+          "when": {
+            "input": "video",
             "resolution": "1080p"
           },
           "row": "kling 4.0, reference-to-video, 1080P with video input"
+        },
+        {
+          "when": {
+            "input": "video",
+            "resolution": "4K",
+            "dynamic_range": "hdr"
+          },
+          "row": ["kling 4.0, reference-to-video, 4K with video input","kling 4.0, HDR add-on, 4K (output seconds only)"]
+        },
+        {
+          "when": {
+            "input": "video",
+            "resolution": "4K"
+          },
+          "row": "kling 4.0, reference-to-video, 4K with video input"
         },
         {
           "when": {
@@ -2720,9 +4665,29 @@
         },
         {
           "when": {
+            "resolution": "1080p",
+            "dynamic_range": "hdr"
+          },
+          "row": ["kling 4.0, reference-to-video, 1080P no video input","kling 4.0, HDR add-on, 1080P (output seconds only)"]
+        },
+        {
+          "when": {
             "resolution": "1080p"
           },
           "row": "kling 4.0, reference-to-video, 1080P no video input"
+        },
+        {
+          "when": {
+            "resolution": "4K",
+            "dynamic_range": "hdr"
+          },
+          "row": ["kling 4.0, reference-to-video, 4K no video input","kling 4.0, HDR add-on, 4K (output seconds only)"]
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "kling 4.0, reference-to-video, 4K no video input"
         }
       ]
     },
@@ -3028,7 +4993,7 @@
         "duration": "duration",
         "sound": "enable_audio"
       },
-      "note": "image_urls marked required (text only may be refused); no price row for 1080p; cite the image as @image1",
+      "note": "image_urls marked required (text only may be refused); cite the image as @image1",
       "cite": {
         "images": "@image{n}"
       },
@@ -3055,6 +5020,12 @@
             "resolution": "720p"
           },
           "row": "grok-imagine-video-1-5-preview, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "grok-imagine-video-1-5-preview, 1080p"
         }
       ]
     },
@@ -3301,6 +5272,2439 @@
         }
       ],
       "note": "an image (person or scene) and a sound: speech, singing or music; 40–120 frames at 16 fps (2.5–7.5 s), billed by the second"
+    },
+    {
+      "id": "alibaba/happywan",
+      "lab": "Alibaba",
+      "name": "HappyWan",
+      "kie": "happywan/video",
+      "role": "generate",
+      "resolutions": ["480p","720p","1080p"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
+      "durations": [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45],
+      "frames": ["first_frame","last_frame"],
+      "references": 50,
+      "videos": 10,
+      "audios": 10,
+      "ref_seconds": {
+        "each": [2,45],
+        "total": 45
+      },
+      "sound": true,
+      "seed": false,
+      "follow": true,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "first_frame_url",
+        "last_frame": "last_frame_url",
+        "images": "reference_image_urls[]",
+        "video": "reference_video_urls[]",
+        "audio": "reference_audio_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "sound": "audio"
+      },
+      "values": {
+        "resolution": {
+          "480p": "480P",
+          "720p": "720P",
+          "1080p": "1080P"
+        }
+      },
+      "note": "frames and references (images, videos, sounds) exclusive; cite them Image1, Video1, Audio1; videos and sounds 2–45 s, 45 s in all; the videos sent plus the video made 90 s at most; edit and extend keep the video's ratio",
+      "cite": {
+        "images": "Image{n}",
+        "video": "Video{n}",
+        "audio": "Audio{n}"
+      },
+      "options": [
+        {
+          "key": "reference_task_type",
+          "label": "Use of the videos",
+          "type": "choice",
+          "values": [
+            {
+              "value": "auto",
+              "label": "Auto"
+            },
+            {
+              "value": "reference",
+              "label": "As references",
+              "icon": "layers"
+            },
+            {
+              "value": "edit",
+              "label": "Edit it",
+              "icon": "brush"
+            },
+            {
+              "value": "extend",
+              "label": "Extend it",
+              "icon": "arrow-right-to-line"
+            }
+          ],
+          "default": "auto",
+          "hint": "with a reference video: edit or extend it, or take it as a reference"
+        },
+        {
+          "key": "output_format",
+          "values": ["mp4","mov"],
+          "default": "mp4"
+        },
+        "return_last_frame"
+      ],
+      "price": [
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "row": "HappyWan, video generation, 480P"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "HappyWan, video generation, 720P"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "HappyWan, video generation, 1080P"
+        }
+      ]
+    },
+    {
+      "id": "alibaba/happywan-prime",
+      "lab": "Alibaba",
+      "name": "HappyWan Prime",
+      "kie": "happywan/video-prime",
+      "role": "generate",
+      "resolutions": ["480p","720p","1080p"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
+      "durations": [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45],
+      "frames": ["first_frame","last_frame"],
+      "references": 50,
+      "videos": 10,
+      "audios": 10,
+      "ref_seconds": {
+        "each": [2,45],
+        "total": 45
+      },
+      "sound": true,
+      "seed": false,
+      "follow": true,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "first_frame_url",
+        "last_frame": "last_frame_url",
+        "images": "reference_image_urls[]",
+        "video": "reference_video_urls[]",
+        "audio": "reference_audio_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "sound": "audio"
+      },
+      "values": {
+        "resolution": {
+          "480p": "480P",
+          "720p": "720P",
+          "1080p": "1080P"
+        }
+      },
+      "note": "frames and references (images, videos, sounds) exclusive; cite them Image1, Video1, Audio1; videos and sounds 2–45 s, 45 s in all; the videos sent plus the video made 90 s at most; edit and extend keep the video's ratio",
+      "cite": {
+        "images": "Image{n}",
+        "video": "Video{n}",
+        "audio": "Audio{n}"
+      },
+      "options": [
+        {
+          "key": "reference_task_type",
+          "label": "Use of the videos",
+          "type": "choice",
+          "values": [
+            {
+              "value": "auto",
+              "label": "Auto"
+            },
+            {
+              "value": "reference",
+              "label": "As references",
+              "icon": "layers"
+            },
+            {
+              "value": "edit",
+              "label": "Edit it",
+              "icon": "brush"
+            },
+            {
+              "value": "extend",
+              "label": "Extend it",
+              "icon": "arrow-right-to-line"
+            }
+          ],
+          "default": "auto",
+          "hint": "with a reference video: edit or extend it, or take it as a reference"
+        },
+        {
+          "key": "output_format",
+          "values": ["mp4","mov"],
+          "default": "mp4"
+        },
+        "return_last_frame"
+      ],
+      "price": [
+        {
+          "when": {
+            "input": "video",
+            "resolution": "480p"
+          },
+          "row": ["HappyWan Prime, video generation, 480P output video","HappyWan Prime, video generation, 480P input video"]
+        },
+        {
+          "when": {
+            "input": "video",
+            "resolution": "720p"
+          },
+          "row": ["HappyWan Prime, video generation, 720P output video","HappyWan Prime, video generation, 720P input video"]
+        },
+        {
+          "when": {
+            "input": "video",
+            "resolution": "1080p"
+          },
+          "row": ["HappyWan Prime, video generation, 1080P output video","HappyWan Prime, video generation, 1080P input video"]
+        },
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "row": "HappyWan Prime, video generation, 480P output video"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "HappyWan Prime, video generation, 720P output video"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "HappyWan Prime, video generation, 1080P output video"
+        }
+      ]
+    },
+    {
+      "id": "longcat/avatar-1.6",
+      "lab": "LongCat",
+      "name": "Avatar 1.6",
+      "kie": "longcat/avatar-1-6",
+      "role": "avatar",
+      "resolutions": ["480p","720p"],
+      "frames": [],
+      "references": 1,
+      "videos": 0,
+      "audios": 1,
+      "sound": false,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "audio": "audio_url",
+        "resolution": "resolution",
+        "seed": "seed"
+      },
+      "note": "one person, cartoon or 3D character speaks or sings the sound, kept as its soundtrack; the video lasts the sound (1–180 s), 25 fps, the image's ratio",
+      "audio_seconds": {
+        "min": 1,
+        "max": 180
+      },
+      "price": [
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "row": "LongCat Avatar 1.6, avatar video, 480p"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "LongCat Avatar 1.6, avatar video, 720p"
+        }
+      ]
+    },
+    {
+      "id": "lightricks/ltx-2.5-pro",
+      "lab": "Lightricks",
+      "name": "LTX 2.5 Pro",
+      "kie": {
+        "text": "ltx/2-5-pro-text-to-video",
+        "frames": "ltx/2-5-pro-image-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["720p","1080p"],
+      "aspect_ratios": ["9:16","2:3","1:1","3:2","16:9"],
+      "durations": [6,8,10],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": true,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "seed": "seed"
+      },
+      "note": "sound always made (dialogue in quotes is spoken); « Shot 1 / Shot 2 » in the prompt for several shots; a frame sets the ratio",
+      "options": [
+        {
+          "key": "fps",
+          "label": "Frame rate",
+          "type": "choice",
+          "values": [
+            {
+              "value": 24,
+              "label": "24",
+              "icon": "gauge"
+            },
+            {
+              "value": 25,
+              "label": "25",
+              "icon": "gauge"
+            },
+            {
+              "value": 48,
+              "label": "48",
+              "icon": "gauge"
+            },
+            {
+              "value": 50,
+              "label": "50",
+              "icon": "gauge"
+            }
+          ],
+          "default": 24,
+          "hint": "48 and 50 keep it to 10 s; the price does not change"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "720p"
+          },
+          "row": "LTX 2.5 Pro, image to video, 720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "1080p"
+          },
+          "row": "LTX 2.5 Pro, image to video, 1080p"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "LTX 2.5 Pro, text to video, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "LTX 2.5 Pro, text to video, 1080p"
+        }
+      ]
+    },
+    {
+      "id": "lightricks/ltx-2.5-fast",
+      "lab": "Lightricks",
+      "name": "LTX 2.5 Fast",
+      "kie": {
+        "text": "ltx/2-5-fast-text-to-video",
+        "frames": "ltx/2-5-fast-image-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["720p","1080p","1440p"],
+      "aspect_ratios": ["9:16","2:3","1:1","3:2","16:9"],
+      "durations": [6,8,10,12,14,16,18,20],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": true,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "seed": "seed"
+      },
+      "note": "sound always made (dialogue in quotes is spoken); « Shot 1 / Shot 2 » in the prompt for several shots; a frame sets the ratio; 1440p or 48/50 fps: 10 s at most",
+      "options": [
+        {
+          "key": "fps",
+          "label": "Frame rate",
+          "type": "choice",
+          "values": [
+            {
+              "value": 24,
+              "label": "24",
+              "icon": "gauge"
+            },
+            {
+              "value": 25,
+              "label": "25",
+              "icon": "gauge"
+            },
+            {
+              "value": 48,
+              "label": "48",
+              "icon": "gauge"
+            },
+            {
+              "value": 50,
+              "label": "50",
+              "icon": "gauge"
+            }
+          ],
+          "default": 24,
+          "hint": "48 and 50 keep it to 10 s; the price does not change"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "720p"
+          },
+          "row": "LTX 2.5 Fast, image to video, 720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "1080p"
+          },
+          "row": "LTX 2.5 Fast, image to video, 1080p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "1440p"
+          },
+          "row": "LTX 2.5 Fast, image to video, 1440p"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "LTX 2.5 Fast, text to video, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "LTX 2.5 Fast, text to video, 1080p"
+        },
+        {
+          "when": {
+            "resolution": "1440p"
+          },
+          "row": "LTX 2.5 Fast, text to video, 1440p"
+        }
+      ]
+    },
+    {
+      "id": "lightricks/ltx-2.5-fast-audio",
+      "lab": "Lightricks",
+      "name": "LTX 2.5 Fast Audio to Video",
+      "kie": "ltx/2-5-fast-audio-to-video",
+      "role": "generate",
+      "resolutions": ["720p","1080p","1440p"],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 1,
+      "sound": false,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "audio": "audio_url",
+        "resolution": "resolution",
+        "seed": "seed"
+      },
+      "note": "lips and motion follow the sound (speech, song, music), kept as its soundtrack; the video lasts the sound, 20 s at most (10 s at 1440p or 48/50 fps); a first frame sets the ratio, else 16:9",
+      "follows_audio": true,
+      "audio_seconds": {
+        "min": 2,
+        "max": 20
+      },
+      "options": [
+        {
+          "key": "fps",
+          "label": "Frame rate",
+          "type": "choice",
+          "values": [
+            {
+              "value": 24,
+              "label": "24",
+              "icon": "gauge"
+            },
+            {
+              "value": 25,
+              "label": "25",
+              "icon": "gauge"
+            },
+            {
+              "value": 48,
+              "label": "48",
+              "icon": "gauge"
+            },
+            {
+              "value": 50,
+              "label": "50",
+              "icon": "gauge"
+            }
+          ],
+          "default": 24,
+          "hint": "48 and 50 keep it to 10 s; the price does not change"
+        }
+      ],
+      "skip": {
+        "duration": "the video lasts its sound"
+      },
+      "price": [
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "LTX 2.5 Fast, audio to video, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "LTX 2.5 Fast, audio to video, 1080p"
+        },
+        {
+          "when": {
+            "resolution": "1440p"
+          },
+          "row": "LTX 2.5 Fast, audio to video, 1440p"
+        }
+      ]
+    },
+    {
+      "id": "bytedance/seedance-2.5-flash",
+      "lab": "ByteDance",
+      "name": "Seedance 2.5 Flash",
+      "kie": "bytedance/seedance-2-5-flash",
+      "role": "generate",
+      "sound_or_frames": true,
+      "resolutions": ["480p","720p"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
+      "durations": [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],
+      "frames": ["first_frame","last_frame"],
+      "references": 10,
+      "videos": 5,
+      "audios": 5,
+      "ref_seconds": {
+        "each": [2,30],
+        "total": 30
+      },
+      "sound": true,
+      "seed": false,
+      "follow": true,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "first_frame_url",
+        "last_frame": "last_frame_url",
+        "images": "reference_image_urls[]",
+        "video": "reference_video_urls[]",
+        "audio": "reference_audio_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "sound": "generate_audio"
+      },
+      "note": "frames and references (images, videos, sounds) exclusive; a last frame needs a first one; frames keep their own ratio; reference videos 480p or 720p",
+      "options": [
+        "return_last_frame",
+        {
+          "key": "output_format",
+          "values": ["mp4","mov"],
+          "default": "mp4"
+        },
+        "web_search",
+        {
+          "key": "omni_reference_task_type",
+          "label": "Use of the videos",
+          "type": "choice",
+          "values": [
+            {
+              "value": "auto",
+              "label": "Auto"
+            },
+            {
+              "value": "reference",
+              "label": "As references",
+              "icon": "layers"
+            },
+            {
+              "value": "edit",
+              "label": "Edit it",
+              "icon": "brush"
+            },
+            {
+              "value": "extend",
+              "label": "Extend it",
+              "icon": "arrow-right-to-line"
+            }
+          ],
+          "default": "auto",
+          "hint": "with a reference video: edit or extend it, or take it as a reference"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "input": "video",
+            "resolution": "480p"
+          },
+          "row": "bytedance/seedance-2-5-flash, 480p with video",
+          "in": true
+        },
+        {
+          "when": {
+            "input": "video",
+            "resolution": "720p"
+          },
+          "row": "bytedance/seedance-2-5-flash, 720p with video",
+          "in": true
+        },
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "row": "bytedance/seedance-2-5-flash, 480p no video"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "bytedance/seedance-2-5-flash, 720p no video"
+        }
+      ]
+    },
+    {
+      "id": "kie/video-upscale",
+      "lab": "Kie",
+      "name": "Video Upscale",
+      "kie": "video/upscale",
+      "role": "upscale",
+      "frames": [],
+      "references": 0,
+      "videos": 1,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": {
+        "factors": [1.5,2,3]
+      },
+      "fields": {
+        "video": "video_url",
+        "factor": "resolution"
+      },
+      "values": {
+        "factor": {
+          "1": "1080P",
+          "2": "2K",
+          "3": "4K",
+          "4": "4K",
+          "1.5": "1080P"
+        }
+      },
+      "note": "a size box, not a factor: ×1.5 asks 1080P, ×2 2K, ×3 4K (the factors of a 720p clip); keeps its ratio, frames and sound; 50 MB and 60 s at most",
+      "price": [
+        {
+          "when": {
+            "factor": "1"
+          },
+          "row": "KIE Video Upscale, Video to Video, 1080P output, per second"
+        },
+        {
+          "when": {
+            "factor": "3"
+          },
+          "row": "KIE Video Upscale, Video to Video, 4K output, per second"
+        },
+        {
+          "when": {
+            "factor": "4"
+          },
+          "row": "KIE Video Upscale, Video to Video, 4K output, per second"
+        },
+        {
+          "when": {
+            "factor": "1.5"
+          },
+          "row": "KIE Video Upscale, Video to Video, 1080P output, per second"
+        },
+        {
+          "row": "KIE Video Upscale, Video to Video, 2K output, per second"
+        }
+      ]
+    },
+    {
+      "id": "google/gemini-omni-1.2-flash",
+      "lab": "Google",
+      "name": "Gemini Omni 1.2 Flash",
+      "kie": "google/gemini-omni-flash-1-2",
+      "role": "generate",
+      "resolutions": ["360p","720p","1080p","4K"],
+      "aspect_ratios": ["9:16","16:9"],
+      "durations": [3,4,5,6,7,8,9,10,11,12,13,14,15],
+      "frames": ["first_frame","last_frame"],
+      "references": 6,
+      "videos": 1,
+      "audios": 0,
+      "sound": null,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "first_frame": "first_frame_url",
+        "last_frame": "last_frame_url",
+        "video": "video_list[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "seed": "seeds"
+      },
+      "values": {
+        "resolution": {
+          "4K": "4k"
+        }
+      },
+      "note": "frames exclusive with references; first and last frame 3–10 s; a video is edited at its own length; seed 10000–99999; its sound described in the prompt",
+      "skip": {
+        "character_ids": "ids made by Kie's character endpoint, not by this API"
+      },
+      "price": [
+        {
+          "when": {
+            "resolution": "360p"
+          },
+          "row": "google/gemini-omni-flash-1-2, video, 360p"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "google/gemini-omni-flash-1-2, video, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "google/gemini-omni-flash-1-2, video, 1080p"
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "google/gemini-omni-flash-1-2, video, 4k"
+        }
+      ]
+    },
+    {
+      "id": "kwaivgi/kling-4.0-flash",
+      "lab": "Kling",
+      "name": "Video v4.0 Flash",
+      "kie": {
+        "text": "kling-4.0/flash-keyframe-to-video",
+        "frames": "kling-4.0/flash-keyframe-to-video",
+        "refs": "kling-4.0/flash-reference-to-video",
+        "video": "kling-4.0/flash-reference-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["720p"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
+      "durations": [3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
+      "frames": ["first_frame"],
+      "references": 10,
+      "videos": 5,
+      "audios": 0,
+      "sound": true,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "elements": {
+        "max": 7,
+        "key": "elements",
+        "images": "image_urls",
+        "tag": true,
+        "voice": "voice_url",
+        "frames": false
+      },
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "first_frame_url",
+        "images": "image_urls[]",
+        "video": "video_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration"
+      },
+      "note": "every input cited in the prompt (@first_frame, @image_1, @video_1); no last or middle frames; sound always on without a reference video; a frame sets the ratio",
+      "cite": {
+        "first_frame": "@first_frame",
+        "images": "@image_{n}",
+        "video": "@video_{n}"
+      },
+      "options": [
+        {
+          "key": "keep_original_sound",
+          "default": true
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "input": "video"
+          },
+          "row": "kling 4.0 flash, reference-to-video, 720P with video input"
+        },
+        {
+          "when": {
+            "mode": "refs"
+          },
+          "row": "kling 4.0 flash, reference-to-video, 720P no video input"
+        },
+        {
+          "row": "kling 4.0 flash, keyframe-to-video, 720P"
+        }
+      ]
+    },
+    {
+      "id": "google/gemini-omni",
+      "lab": "Google",
+      "name": "Gemini Omni",
+      "kie": "gemini-omni-video",
+      "role": "generate",
+      "resolutions": ["720p","1080p","4K"],
+      "aspect_ratios": ["9:16","16:9"],
+      "durations": [4,6,8,10],
+      "frames": [],
+      "references": 7,
+      "videos": 0,
+      "audios": 0,
+      "sound": null,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "seed": "seed"
+      },
+      "values": {
+        "resolution": {
+          "4K": "4k"
+        },
+        "duration": "string"
+      },
+      "note": "audio track not documented; video_list ({url,start,ends}), audio_ids and character_ids need other Kie calls: not offered",
+      "skip": {
+        "audio_ids": "ids made by Kie's Gemini Omni audio endpoint, not by this API",
+        "character_ids": "ids made by Kie's Gemini Omni character endpoint, not by this API",
+        "video_list": "parts of videos ({url, start, ends}): not offered"
+      },
+      "price": [
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "gemini-omni-video, video, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "gemini-omni-video, video, 1080p"
+        },
+        {
+          "when": {
+            "resolution": "4K"
+          },
+          "row": "gemini-omni-video, video, 4k"
+        }
+      ]
+    },
+    {
+      "id": "alibaba/happyhorse-1.0",
+      "lab": "Alibaba",
+      "name": "HappyHorse 1.0",
+      "kie": {
+        "text": "happyhorse/text-to-video",
+        "frames": "happyhorse/image-to-video",
+        "refs": "happyhorse/reference-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["720p","1080p"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "durations": [3,4,5,6,7,8,9,10,11,12,13,14,15],
+      "frames": ["first_frame"],
+      "references": 9,
+      "videos": 0,
+      "audios": 0,
+      "sound": null,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_urls[]",
+        "images": "reference_image[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "seed": "seed"
+      },
+      "note": "audio not documented on Kie; a frame sets the ratio; reference images are character1, character2… in order",
+      "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "720p"
+          },
+          "row": "HappyHorse-1.0, reference-to-video, 720p"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "resolution": "1080p"
+          },
+          "row": "HappyHorse-1.0, reference-to-video, 1080p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "720p"
+          },
+          "row": "HappyHorse-1.0, image-to-video, 720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "1080p"
+          },
+          "row": "HappyHorse-1.0, image-to-video, 1080p"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "HappyHorse-1.0, text-to-video, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "HappyHorse-1.0, text-to-video, 1080p"
+        }
+      ]
+    },
+    {
+      "id": "kwaivgi/kling-v3.0-motion-control",
+      "lab": "Kling",
+      "name": "Video v3.0 Motion Control",
+      "kie": "kling-3.0/motion-control",
+      "role": "edit",
+      "resolutions": ["720p","1080p"],
+      "frames": [],
+      "references": 1,
+      "videos": 1,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "images": "input_urls[]",
+        "video": "video_urls[]",
+        "resolution": "mode"
+      },
+      "note": "the character of the image moves as the video's does; the video lasts its source; prompt 2,500 characters",
+      "options": [
+        {
+          "key": "character_orientation",
+          "label": "Facing",
+          "type": "choice",
+          "values": [
+            {
+              "value": "video",
+              "label": "As in the video",
+              "icon": "video"
+            },
+            {
+              "value": "image",
+              "label": "As in the image",
+              "icon": "image"
+            }
+          ],
+          "default": "video",
+          "hint": "which way the character faces"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "kling 3.0 motion control, video-to-video, 720P"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "kling 3.0 motion control, video-to-video, 1080P"
+        }
+      ]
+    },
+    {
+      "id": "alibaba/wan-2.6-flash",
+      "lab": "Alibaba",
+      "name": "Wan 2.6 Flash",
+      "kie": {
+        "frames": "wan/2-6-flash-image-to-video",
+        "video": "wan/2-6-flash-video-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["720p","1080p"],
+      "durations": [5,10,15],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 3,
+      "audios": 0,
+      "sound": true,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_urls[]",
+        "video": "video_urls[]",
+        "resolution": "resolution",
+        "duration": "duration",
+        "sound": "audio"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "set": {
+        "audio": false
+      },
+      "note": "needs a first frame or a reference video (its subject in a new scene, 5 or 10 s, 10 MB each); sound priced extra; the image's ratio",
+      "options": [
+        {
+          "key": "multi_shots",
+          "label": "Several shots",
+          "type": "switch",
+          "default": false,
+          "hint": "the model cuts the video into shots itself"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "video",
+            "duration": 5,
+            "resolution": "720p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, video-to-video, with audio-5.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 5,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6 flash, video-to-video, without audio-5.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 5,
+            "resolution": "1080p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, video-to-video, with audio-5.0s-1080p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 5,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6 flash, video-to-video, without audio-5.0s-1080p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 10,
+            "resolution": "720p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, video-to-video, with audio-10.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 10,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6 flash, video-to-video, without audio-10.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 10,
+            "resolution": "1080p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, video-to-video, with audio-10.0s-1080p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 10,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6 flash, video-to-video, without audio-10.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "720p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, image-to-video, with audio-5.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6 flash, image-to-video, without audio-5.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "1080p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, image-to-video, with audio-5.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6 flash, image-to-video, without audio-5.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "720p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, image-to-video, with audio-10.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6 flash, image-to-video, without audio-10.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "1080p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, image-to-video, with audio-10.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6 flash, image-to-video, without audio-10.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 15,
+            "resolution": "720p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, image-to-video, with audio-15.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 15,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6 flash, image-to-video, without audio-15.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 15,
+            "resolution": "1080p",
+            "sound": true
+          },
+          "row": "wan 2.6 flash, image-to-video, with audio-15.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 15,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6 flash, image-to-video, without audio-15.0s-1080p"
+        }
+      ]
+    },
+    {
+      "id": "alibaba/wan-2.6",
+      "lab": "Alibaba",
+      "name": "Wan 2.6",
+      "kie": {
+        "text": "wan/2-6-text-to-video",
+        "frames": "wan/2-6-image-to-video",
+        "video": "wan/2-6-video-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["720p","1080p"],
+      "durations": [5,10,15],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 3,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_urls[]",
+        "video": "video_urls[]",
+        "resolution": "resolution",
+        "duration": "duration"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "note": "no ratio setting on Kie (a frame sets it); a reference video puts its subject in a new scene (5 or 10 s, 10 MB each), with sound",
+      "options": [
+        {
+          "key": "multi_shots",
+          "label": "Several shots",
+          "type": "switch",
+          "default": false,
+          "hint": "the model cuts the video into shots itself"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "video",
+            "duration": 5,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6, video-to-video, 5.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 5,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6, video-to-video, 5.0s-1080p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 10,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6, video-to-video, 10.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "video",
+            "duration": 10,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6, video-to-video, 10.0s-1080p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 5,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6, image-to-video, 5.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 5,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6, image-to-video, 5.0s-1080p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 10,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6, image-to-video, 10.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 10,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6, image-to-video, 10.0s-1080p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 15,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6, image-to-video, 15.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 15,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6, image-to-video, 15.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6, text to video, 5.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6, text to video, 5.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6, text to video, 10.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6, text to video, 10.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 15,
+            "resolution": "720p"
+          },
+          "row": "wan 2.6, text to video, 15.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 15,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.6, text to video, 15.0s-1080p"
+        }
+      ]
+    },
+    {
+      "id": "kwaivgi/kling-v2.6",
+      "lab": "Kling",
+      "name": "Video v2.6",
+      "kie": {
+        "text": "kling-2.6/text-to-video",
+        "frames": "kling-2.6/image-to-video"
+      },
+      "role": "generate",
+      "aspect_ratios": ["9:16","1:1","16:9"],
+      "durations": [5,10],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": true,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_urls[]",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "sound": "sound"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "set": {
+        "sound": false
+      },
+      "note": "sound priced extra; prompt 2,500 characters",
+      "price": [
+        {
+          "when": {
+            "mode": "frames",
+            "sound": true,
+            "duration": 5
+          },
+          "row": "kling 2.6, image-to-video, with audio-5.0s"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "sound": true,
+            "duration": 10
+          },
+          "row": "kling 2.6, image-to-video, with audio-10.0s"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 5
+          },
+          "row": "kling 2.6, image-to-video, without audio-5.0s"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 10
+          },
+          "row": "kling 2.6, image-to-video, without audio-10.0s"
+        },
+        {
+          "when": {
+            "sound": true,
+            "duration": 5
+          },
+          "row": "kling 2.6, text-to-video, with audio-5.0s"
+        },
+        {
+          "when": {
+            "sound": true,
+            "duration": 10
+          },
+          "row": "kling 2.6, text-to-video, with audio-10.0s"
+        },
+        {
+          "when": {
+            "duration": 5
+          },
+          "row": "kling 2.6, text-to-video, without audio-5.0s"
+        },
+        {
+          "when": {
+            "duration": 10
+          },
+          "row": "kling 2.6, text-to-video, without audio-10.0s"
+        }
+      ]
+    },
+    {
+      "id": "bytedance/seedance-1-pro-fast",
+      "lab": "ByteDance",
+      "name": "Seedance 1 Pro Fast",
+      "kie": {
+        "frames": "bytedance/v1-pro-fast-image-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["720p","1080p"],
+      "durations": [5,10],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "resolution": "resolution",
+        "duration": "duration"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "note": "from a first frame only",
+      "price": [
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "720p"
+          },
+          "row": "bytedance/seedance-v1-pro-fast, image-to-video, 720p-5s"
+        },
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "1080p"
+          },
+          "row": "bytedance/seedance-v1-pro-fast, image-to-video, 1080p-5s"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "720p"
+          },
+          "row": "bytedance/seedance-v1-pro-fast, image-to-video, 720p-10s"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "1080p"
+          },
+          "row": "bytedance/seedance-v1-pro-fast, image-to-video, 1080p-10s"
+        }
+      ]
+    },
+    {
+      "id": "x-ai/grok-imagine-video",
+      "lab": "SpaceXAI",
+      "name": "Grok Imagine Video",
+      "kie": {
+        "text": "grok-imagine/text-to-video",
+        "frames": "grok-imagine/image-to-video",
+        "refs": "grok-imagine/image-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["480p","720p","1080p"],
+      "aspect_ratios": ["9:16","2:3","1:1","3:2","16:9"],
+      "durations": [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],
+      "frames": ["first_frame"],
+      "references": 7,
+      "videos": 0,
+      "audios": 0,
+      "sound": true,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_urls[]",
+        "images": "image_urls[]",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration"
+      },
+      "note": "sound always on (dialogue in the prompt is spoken); one image is the first frame and sets the ratio, several are references cited @image1…; Spicy not with your images",
+      "cite": {
+        "images": "@image{n}"
+      },
+      "options": [
+        {
+          "key": "mode",
+          "label": "Mood",
+          "type": "choice",
+          "values": [
+            {
+              "value": "fun",
+              "label": "Fun",
+              "icon": "sparkles"
+            },
+            {
+              "value": "normal",
+              "label": "Normal",
+              "icon": "circle"
+            },
+            {
+              "value": "spicy",
+              "label": "Spicy",
+              "icon": "flame"
+            }
+          ],
+          "default": "normal",
+          "hint": "how wild the motion is"
+        }
+      ],
+      "skip": {
+        "task_id": "a Grok image made on Kie, by its task: the image goes as a file",
+        "index": "which image of that task: the image goes as a file"
+      },
+      "price": [
+        {
+          "when": {
+            "input": "image",
+            "resolution": "480p"
+          },
+          "row": "grok-imagine, image-to-video, 480p"
+        },
+        {
+          "when": {
+            "input": "image",
+            "resolution": "720p"
+          },
+          "row": "grok-imagine, image-to-video, 720p"
+        },
+        {
+          "when": {
+            "input": "image",
+            "resolution": "1080p"
+          },
+          "row": "grok-imagine, image-to-video, 1080p"
+        },
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "row": "grok-imagine, text-to-video, 480p"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "grok-imagine, text-to-video, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "grok-imagine, text-to-video, 1080p"
+        }
+      ]
+    },
+    {
+      "id": "minimax/hailuo-2.3",
+      "lab": "MiniMax",
+      "name": "Hailuo 2.3",
+      "kie": {
+        "frames": "hailuo/2-3-image-to-video-standard"
+      },
+      "role": "generate",
+      "resolutions": ["768p","1080p"],
+      "durations": [6,10],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "resolution": "resolution",
+        "duration": "duration"
+      },
+      "values": {
+        "resolution": {
+          "768p": "768P",
+          "1080p": "1080P"
+        },
+        "duration": "string"
+      },
+      "note": "from a first frame only; 1080p in 6 s only",
+      "price": [
+        {
+          "when": {
+            "resolution": "768p",
+            "duration": 6
+          },
+          "row": "hailuo 2.3, image-to-video, Standard-6.0s-768p"
+        },
+        {
+          "when": {
+            "resolution": "768p",
+            "duration": 10
+          },
+          "row": "hailuo 2.3, image-to-video, Standard-10.0s-768p"
+        },
+        {
+          "when": {
+            "resolution": "1080p",
+            "duration": 6
+          },
+          "row": "hailuo 2.3, image-to-video, Standard-6.0s-1080p"
+        }
+      ]
+    },
+    {
+      "id": "minimax/hailuo-2.3-pro",
+      "lab": "MiniMax",
+      "name": "Hailuo 2.3 Pro",
+      "kie": {
+        "frames": "hailuo/2-3-image-to-video-pro"
+      },
+      "role": "generate",
+      "resolutions": ["768p","1080p"],
+      "durations": [6,10],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "resolution": "resolution",
+        "duration": "duration"
+      },
+      "values": {
+        "resolution": {
+          "768p": "768P",
+          "1080p": "1080P"
+        },
+        "duration": "string"
+      },
+      "note": "from a first frame only; 1080p in 6 s only",
+      "price": [
+        {
+          "when": {
+            "resolution": "768p",
+            "duration": 6
+          },
+          "row": "hailuo 2.3, image-to-video, Pro-6.0s-768p"
+        },
+        {
+          "when": {
+            "resolution": "768p",
+            "duration": 10
+          },
+          "row": "hailuo 2.3, image-to-video, Pro-10.0s-768p"
+        },
+        {
+          "when": {
+            "resolution": "1080p",
+            "duration": 6
+          },
+          "row": "hailuo 2.3, image-to-video, Pro-6.0s-1080p"
+        }
+      ]
+    },
+    {
+      "id": "alibaba/wan-2.5",
+      "lab": "Alibaba",
+      "name": "Wan 2.5",
+      "kie": {
+        "text": "wan/2-5-text-to-video",
+        "frames": "wan/2-5-image-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["720p","1080p"],
+      "aspect_ratios": ["9:16","1:1","16:9"],
+      "durations": [5,10],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "seed": "seed"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "note": "prompt 800 characters at most",
+      "options": ["negative_prompt","enable_prompt_expansion"],
+      "price": [
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 5,
+            "resolution": "720p"
+          },
+          "row": "wan 2.5, image-to-video, default-5.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 5,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.5, image-to-video, default-5.0s-1080p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 10,
+            "resolution": "720p"
+          },
+          "row": "wan 2.5, image-to-video, default-10.0s-720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 10,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.5, image-to-video, default-10.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "720p"
+          },
+          "row": "wan 2.5, text-to-video, default-5.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 5,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.5, text-to-video, default-5.0s-1080p"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "720p"
+          },
+          "row": "wan 2.5, text-to-video, default-10.0s-720p"
+        },
+        {
+          "when": {
+            "duration": 10,
+            "resolution": "1080p"
+          },
+          "row": "wan 2.5, text-to-video, default-10.0s-1080p"
+        }
+      ]
+    },
+    {
+      "id": "kwaivgi/kling-v2.5-turbo-pro",
+      "lab": "Kling",
+      "name": "Video v2.5 Turbo Pro",
+      "kie": {
+        "text": "kling/v2-5-turbo-text-to-video-pro",
+        "frames": "kling/v2-5-turbo-image-to-video-pro"
+      },
+      "role": "generate",
+      "aspect_ratios": ["9:16","1:1","16:9"],
+      "durations": [5,10],
+      "frames": ["first_frame","last_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": true,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "last_frame": "tail_image_url",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "note": "sound always on; prompt 2,500 characters",
+      "options": ["negative_prompt","cfg_scale"],
+      "price": [
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 5
+          },
+          "row": "kling 2.5 turbo, image-to-video, Turbo Pro-5.0s"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "duration": 10
+          },
+          "row": "kling 2.5 turbo, image-to-video, Turbo Pro-10.0s"
+        },
+        {
+          "when": {
+            "duration": 5
+          },
+          "row": "kling 2.5 turbo, text-to-video, Turbo Pro-5.0s"
+        },
+        {
+          "when": {
+            "duration": 10
+          },
+          "row": "kling 2.5 turbo, text-to-video, Turbo Pro-10.0s"
+        }
+      ]
+    },
+    {
+      "id": "alibaba/wan-2.2-animate-move",
+      "lab": "Alibaba",
+      "name": "Wan 2.2 Animate Move",
+      "kie": "wan/2-2-animate-move",
+      "role": "edit",
+      "resolutions": ["720p"],
+      "frames": [],
+      "references": 1,
+      "videos": 1,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "images": "image_url",
+        "video": "video_url",
+        "resolution": "resolution"
+      },
+      "note": "no prompt: the character of the image moves as the person of the video does; 720p; image 5 MB",
+      "element_views": 1,
+      "price": [
+        {
+          "row": "wan 2.2 Animate, 2.2 Animate Move, 1.0s-720p"
+        }
+      ]
+    },
+    {
+      "id": "minimax/hailuo-02-pro",
+      "lab": "MiniMax",
+      "name": "Hailuo 02 Pro",
+      "kie": {
+        "text": "hailuo/02-text-to-video-pro",
+        "frames": "hailuo/02-image-to-video-pro"
+      },
+      "role": "generate",
+      "frames": ["first_frame","last_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "last_frame": "end_image_url"
+      },
+      "note": "1080p, about 6 s, no sound",
+      "options": ["prompt_optimizer"],
+      "price": [
+        {
+          "when": {
+            "mode": "frames"
+          },
+          "row": "hailuo 02, image-to-video, Pro-6.0s-1080p",
+          "seconds": 6
+        },
+        {
+          "row": "hailuo 02, text-to-video, Pro-6.0s-1080p",
+          "seconds": 6
+        }
+      ]
+    },
+    {
+      "id": "minimax/hailuo-02",
+      "lab": "MiniMax",
+      "name": "Hailuo 02",
+      "kie": {
+        "text": "hailuo/02-text-to-video-standard",
+        "frames": "hailuo/02-image-to-video-standard"
+      },
+      "role": "generate",
+      "resolutions": ["512p","768p"],
+      "durations": [6,10],
+      "frames": ["first_frame","last_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "last_frame": "end_image_url",
+        "resolution": "resolution",
+        "duration": "duration"
+      },
+      "values": {
+        "resolution": {
+          "512p": "512P",
+          "768p": "768P"
+        },
+        "duration": "string"
+      },
+      "note": "no sound; from words 768p only",
+      "options": ["prompt_optimizer"],
+      "price": [
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "512p",
+            "duration": 6
+          },
+          "row": "hailuo 02, image-to-video, Standard-6.0s-512p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "512p",
+            "duration": 10
+          },
+          "row": "hailuo 02, image-to-video, Standard-10.0s-512p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "768p",
+            "duration": 6
+          },
+          "row": "hailuo 02, image-to-video, Standard-6.0s-768p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "768p",
+            "duration": 10
+          },
+          "row": "hailuo 02, image-to-video, Standard-10.0s-768p"
+        },
+        {
+          "when": {
+            "duration": 6
+          },
+          "row": "hailuo 02, text-to-video, Standard-6.0s-768p"
+        },
+        {
+          "when": {
+            "duration": 10
+          },
+          "row": "hailuo 02, text-to-video, Standard-10.0s-768p"
+        }
+      ]
+    },
+    {
+      "id": "alibaba/wan-2.2-a14b-turbo",
+      "lab": "Alibaba",
+      "name": "Wan 2.2 A14B Turbo",
+      "kie": {
+        "text": "wan/2-2-a14b-text-to-video-turbo",
+        "frames": "wan/2-2-a14b-image-to-video-turbo"
+      },
+      "role": "generate",
+      "resolutions": ["480p","720p"],
+      "aspect_ratios": ["9:16","16:9"],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "seed": "seed"
+      },
+      "note": "about 5 s, its length its own; a frame sets the ratio",
+      "options": [
+        "enable_prompt_expansion",
+        {
+          "key": "acceleration",
+          "label": "Acceleration",
+          "type": "choice",
+          "values": [
+            {
+              "value": "none",
+              "label": "None",
+              "icon": "snail"
+            },
+            {
+              "value": "regular",
+              "label": "Regular",
+              "icon": "gauge"
+            }
+          ],
+          "default": "none",
+          "hint": "faster, a little lower quality"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "480p"
+          },
+          "row": "Wan 2.2 A14B Turbo API image to Video, 480p",
+          "seconds": 5
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "720p"
+          },
+          "row": "Wan 2.2 A14B Turbo API image to Video, 720p",
+          "seconds": 5
+        },
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "row": "Wan 2.2 A14B Turbo API text to Video, 480p",
+          "seconds": 5
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "Wan 2.2 A14B Turbo API text to Video, 720p",
+          "seconds": 5
+        }
+      ]
+    },
+    {
+      "id": "bytedance/seedance-1-lite",
+      "lab": "ByteDance",
+      "name": "Seedance 1 Lite",
+      "kie": {
+        "text": "bytedance/v1-lite-text-to-video",
+        "frames": "bytedance/v1-lite-image-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["480p","720p","1080p"],
+      "aspect_ratios": ["9:21","9:16","3:4","1:1","4:3","16:9"],
+      "durations": [5,10],
+      "frames": ["first_frame","last_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "last_frame": "end_image_url",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "seed": "seed"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "note": "no sound; a frame sets the ratio",
+      "options": [
+        {
+          "key": "camera_fixed",
+          "label": "Fixed camera",
+          "type": "switch",
+          "default": false,
+          "hint": "the camera stays still"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "480p"
+          },
+          "row": "bytedance/seedance-v1-lite, image-to-video, 480p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "720p"
+          },
+          "row": "bytedance/seedance-v1-lite, image-to-video, 720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "1080p"
+          },
+          "row": "bytedance/seedance-v1-lite, image-to-video, 1080p"
+        },
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "row": "bytedance/seedance-v1-lite, text-to-video, 480p"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "bytedance/seedance-v1-lite, text-to-video, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "bytedance/seedance-v1-lite, text-to-video, 1080p"
+        }
+      ]
+    },
+    {
+      "id": "bytedance/seedance-1-pro",
+      "lab": "ByteDance",
+      "name": "Seedance 1 Pro",
+      "kie": {
+        "text": "bytedance/v1-pro-text-to-video",
+        "frames": "bytedance/v1-pro-image-to-video"
+      },
+      "role": "generate",
+      "resolutions": ["480p","720p","1080p"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
+      "durations": [5,10],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": true,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "resolution": "resolution",
+        "aspect_ratio": "aspect_ratio",
+        "duration": "duration",
+        "seed": "seed"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "note": "no sound; a frame sets the ratio",
+      "options": [
+        {
+          "key": "camera_fixed",
+          "label": "Fixed camera",
+          "type": "switch",
+          "default": false,
+          "hint": "the camera stays still"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "480p"
+          },
+          "row": "bytedance/seedance-v1-pro, image-to-video, 480p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "720p"
+          },
+          "row": "bytedance/seedance-v1-pro, image-to-video, 720p"
+        },
+        {
+          "when": {
+            "mode": "frames",
+            "resolution": "1080p"
+          },
+          "row": "bytedance/seedance-v1-pro, image-to-video, 1080p"
+        },
+        {
+          "when": {
+            "resolution": "480p"
+          },
+          "row": "bytedance/seedance-v1-pro, text-to-video, 480p"
+        },
+        {
+          "when": {
+            "resolution": "720p"
+          },
+          "row": "bytedance/seedance-v1-pro, text-to-video, 720p"
+        },
+        {
+          "when": {
+            "resolution": "1080p"
+          },
+          "row": "bytedance/seedance-v1-pro, text-to-video, 1080p"
+        }
+      ]
+    },
+    {
+      "id": "kwaivgi/kling-v2.1-standard",
+      "lab": "Kling",
+      "name": "Video v2.1 Standard",
+      "kie": {
+        "frames": "kling/v2-1-standard"
+      },
+      "role": "generate",
+      "durations": [5,10],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "duration": "duration"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "note": "from a first frame only (JPEG or PNG); no sound",
+      "options": ["negative_prompt","cfg_scale"],
+      "price": [
+        {
+          "when": {
+            "duration": 5
+          },
+          "row": "Kling 2.1, video-generation, Standard-5.0s"
+        },
+        {
+          "when": {
+            "duration": 10
+          },
+          "row": "Kling 2.1, video-generation, Standard-10.0s"
+        }
+      ]
+    },
+    {
+      "id": "kwaivgi/kling-v2.1-pro",
+      "lab": "Kling",
+      "name": "Video v2.1 Pro",
+      "kie": {
+        "frames": "kling/v2-1-pro"
+      },
+      "role": "generate",
+      "durations": [5,10],
+      "frames": ["first_frame"],
+      "references": 0,
+      "videos": 0,
+      "audios": 0,
+      "sound": false,
+      "seed": false,
+      "follow": false,
+      "mix": false,
+      "upscale": null,
+      "fields": {
+        "prompt": "prompt",
+        "first_frame": "image_url",
+        "duration": "duration"
+      },
+      "values": {
+        "duration": "string"
+      },
+      "note": "from a first frame only (JPEG or PNG); no sound",
+      "options": ["negative_prompt","cfg_scale"],
+      "price": [
+        {
+          "when": {
+            "duration": 5
+          },
+          "row": "Kling 2.1, video-generation, Pro-5.0s"
+        },
+        {
+          "when": {
+            "duration": 10
+          },
+          "row": "Kling 2.1, video-generation, Pro-10.0s"
+        }
+      ]
     }
   ],
   "speech": [
@@ -3701,6 +8105,7 @@
         "text": "text",
         "voice": "voice"
       },
+      "note": "text 5,000 max",
       "options": [
         {
           "key": "stability",
@@ -3744,17 +8149,13 @@
         }
       ],
       "skip": {
-        "timestamps": "word timings: not kept, a voice is one clip",
-        "previous_text": "the text before this clip, for continuity across clips: one clip at a time here",
-        "next_text": "the text after this clip, for continuity across clips: one clip at a time here",
         "language_code": "Multilingual v2 finds the language in the text (ElevenLabs refuses a code on it)"
       },
       "price": [
         {
           "row": "Elevenlabs Text to Speech, multilingual v2"
         }
-      ],
-      "note": "text 5,000 max"
+      ]
     },
     {
       "id": "elevenlabs/eleven-turbo-v2.5",
@@ -3767,6 +8168,7 @@
         "text": "text",
         "voice": "voice"
       },
+      "note": "text 5,000 max; Kie answered 500 three times on 2026-10-31 (0 credits)",
       "options": [
         {
           "key": "stability",
@@ -4118,17 +8520,11 @@
           "hint": "read in this language; Auto follows the text"
         }
       ],
-      "skip": {
-        "timestamps": "word timings: not kept, a voice is one clip",
-        "previous_text": "the text before this clip, for continuity across clips: one clip at a time here",
-        "next_text": "the text after this clip, for continuity across clips: one clip at a time here"
-      },
       "price": [
         {
           "row": "Elevenlabs Text to Speech, turbo 2.5"
         }
-      ],
-      "note": "text 5,000 max; Kie answered 500 three times on 2026-10-31 (0 credits)"
+      ]
     },
     {
       "id": "suno/v6",
@@ -4874,6 +9270,883 @@
         }
       ],
       "note": "on a song Suno made (its task and track ids): its WAV, its words with their times, a music video, a stem's MIDI, a persona"
+    },
+    {
+      "id": "elevenlabs/eleven-v4",
+      "lab": "ElevenLabs",
+      "name": "Eleven v4",
+      "kie": "elevenlabs/text-to-speech-v4",
+      "role": "speech",
+      "voices": ["pNInz6obpgDQGcFmaJgB","Xb7hH8MSUJpSbSDYk0k2","pqHfZKP75CvOlQylNhV4","nPczCjzI2devNBz1zQrb","N2lVS1w4EtoT3dr4eOWO","IKne3meq5aSn9XLyUdCD","iP95p4xoKVk53GoZ742B","onwK4e9ZLuTAKqWW03F9","cjVigY5qzO86Huf0OWal","JBFqnCBsd6RMkjVDRZzb","SOYHLrjzK2X1ezoPC6cr","cgSgspJ2msm6clMCkdW9","FGY2WhTYpPnrIDTdsKH5","TX3LPaxmHKxFdv7VOQHJ","pFZP5JQG7iQjIQuC4Bku","XrExE9yKIg1WjnnlVkGX","SAz9YHcvj6GT2YYXdXww","CwhRBWXzGAHq8TQ4Fs17","EXAVITQu4vr4xnSDxMaL","bIHbv24MWmeRgasZH58o"],
+      "dialogue": "list",
+      "speakers": 10,
+      "tags": true,
+      "fields": {},
+      "note": "one voice or a dialogue (10,000 characters in all); audio tags such as [laughs]",
+      "options": [
+        {
+          "key": "stability",
+          "label": "Stability",
+          "type": "slider",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.5,
+          "hint": "lower is more expressive, higher steadier"
+        },
+        {
+          "key": "similarity_boost",
+          "label": "Similarity",
+          "type": "slider",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.75,
+          "hint": "how close to the voice it stays"
+        },
+        {
+          "key": "language_code",
+          "label": "Language",
+          "type": "select",
+          "values": [
+            {
+              "value": "",
+              "label": "Auto"
+            },
+            {
+              "value": "af",
+              "label": "af"
+            },
+            {
+              "value": "am",
+              "label": "am"
+            },
+            {
+              "value": "ar",
+              "label": "ar"
+            },
+            {
+              "value": "hy",
+              "label": "hy"
+            },
+            {
+              "value": "as",
+              "label": "as"
+            },
+            {
+              "value": "ast",
+              "label": "ast"
+            },
+            {
+              "value": "az",
+              "label": "az"
+            },
+            {
+              "value": "be",
+              "label": "be"
+            },
+            {
+              "value": "bn",
+              "label": "bn"
+            },
+            {
+              "value": "bs",
+              "label": "bs"
+            },
+            {
+              "value": "bg",
+              "label": "bg"
+            },
+            {
+              "value": "my",
+              "label": "my"
+            },
+            {
+              "value": "yue",
+              "label": "yue"
+            },
+            {
+              "value": "ca",
+              "label": "ca"
+            },
+            {
+              "value": "ceb",
+              "label": "ceb"
+            },
+            {
+              "value": "ny",
+              "label": "ny"
+            },
+            {
+              "value": "hr",
+              "label": "hr"
+            },
+            {
+              "value": "cs",
+              "label": "cs"
+            },
+            {
+              "value": "da",
+              "label": "da"
+            },
+            {
+              "value": "nl",
+              "label": "nl"
+            },
+            {
+              "value": "en",
+              "label": "en"
+            },
+            {
+              "value": "et",
+              "label": "et"
+            },
+            {
+              "value": "fil",
+              "label": "fil"
+            },
+            {
+              "value": "fi",
+              "label": "fi"
+            },
+            {
+              "value": "fr",
+              "label": "fr"
+            },
+            {
+              "value": "ff",
+              "label": "ff"
+            },
+            {
+              "value": "gl",
+              "label": "gl"
+            },
+            {
+              "value": "ka",
+              "label": "ka"
+            },
+            {
+              "value": "de",
+              "label": "de"
+            },
+            {
+              "value": "el",
+              "label": "el"
+            },
+            {
+              "value": "gu",
+              "label": "gu"
+            },
+            {
+              "value": "ha",
+              "label": "ha"
+            },
+            {
+              "value": "he",
+              "label": "he"
+            },
+            {
+              "value": "hi",
+              "label": "hi"
+            },
+            {
+              "value": "hu",
+              "label": "hu"
+            },
+            {
+              "value": "is",
+              "label": "is"
+            },
+            {
+              "value": "id",
+              "label": "id"
+            },
+            {
+              "value": "ga",
+              "label": "ga"
+            },
+            {
+              "value": "it",
+              "label": "it"
+            },
+            {
+              "value": "ja",
+              "label": "ja"
+            },
+            {
+              "value": "jv",
+              "label": "jv"
+            },
+            {
+              "value": "kam",
+              "label": "kam"
+            },
+            {
+              "value": "kn",
+              "label": "kn"
+            },
+            {
+              "value": "kk",
+              "label": "kk"
+            },
+            {
+              "value": "ky",
+              "label": "ky"
+            },
+            {
+              "value": "ko",
+              "label": "ko"
+            },
+            {
+              "value": "lo",
+              "label": "lo"
+            },
+            {
+              "value": "lv",
+              "label": "lv"
+            },
+            {
+              "value": "ln",
+              "label": "ln"
+            },
+            {
+              "value": "lt",
+              "label": "lt"
+            },
+            {
+              "value": "lg",
+              "label": "lg"
+            },
+            {
+              "value": "lb",
+              "label": "lb"
+            },
+            {
+              "value": "mk",
+              "label": "mk"
+            },
+            {
+              "value": "ms",
+              "label": "ms"
+            },
+            {
+              "value": "ml",
+              "label": "ml"
+            },
+            {
+              "value": "mt",
+              "label": "mt"
+            },
+            {
+              "value": "zh",
+              "label": "zh"
+            },
+            {
+              "value": "mi",
+              "label": "mi"
+            },
+            {
+              "value": "mr",
+              "label": "mr"
+            },
+            {
+              "value": "mn",
+              "label": "mn"
+            },
+            {
+              "value": "ne",
+              "label": "ne"
+            },
+            {
+              "value": "no",
+              "label": "no"
+            },
+            {
+              "value": "oc",
+              "label": "oc"
+            },
+            {
+              "value": "or",
+              "label": "or"
+            },
+            {
+              "value": "ps",
+              "label": "ps"
+            },
+            {
+              "value": "fa",
+              "label": "fa"
+            },
+            {
+              "value": "pl",
+              "label": "pl"
+            },
+            {
+              "value": "pt",
+              "label": "pt"
+            },
+            {
+              "value": "pa",
+              "label": "pa"
+            },
+            {
+              "value": "ro",
+              "label": "ro"
+            },
+            {
+              "value": "ru",
+              "label": "ru"
+            },
+            {
+              "value": "sr",
+              "label": "sr"
+            },
+            {
+              "value": "sn",
+              "label": "sn"
+            },
+            {
+              "value": "sd",
+              "label": "sd"
+            },
+            {
+              "value": "sk",
+              "label": "sk"
+            },
+            {
+              "value": "sl",
+              "label": "sl"
+            },
+            {
+              "value": "so",
+              "label": "so"
+            },
+            {
+              "value": "ckb",
+              "label": "ckb"
+            },
+            {
+              "value": "es",
+              "label": "es"
+            },
+            {
+              "value": "sw",
+              "label": "sw"
+            },
+            {
+              "value": "sv",
+              "label": "sv"
+            },
+            {
+              "value": "tg",
+              "label": "tg"
+            },
+            {
+              "value": "ta",
+              "label": "ta"
+            },
+            {
+              "value": "te",
+              "label": "te"
+            },
+            {
+              "value": "th",
+              "label": "th"
+            },
+            {
+              "value": "tr",
+              "label": "tr"
+            },
+            {
+              "value": "uk",
+              "label": "uk"
+            },
+            {
+              "value": "ur",
+              "label": "ur"
+            },
+            {
+              "value": "uz",
+              "label": "uz"
+            },
+            {
+              "value": "vi",
+              "label": "vi"
+            },
+            {
+              "value": "cy",
+              "label": "cy"
+            },
+            {
+              "value": "wo",
+              "label": "wo"
+            },
+            {
+              "value": "yo",
+              "label": "yo"
+            },
+            {
+              "value": "zu",
+              "label": "zu"
+            }
+          ],
+          "default": "",
+          "hint": "read in this language; Auto follows the text"
+        }
+      ],
+      "skip": {
+        "text": "one voice goes as a dialogue of one line",
+        "voice": "one voice goes as a dialogue of one line",
+        "audio_effects": "a filter, a room and a background noise in one object: ElevenLabs straight offers them, not this router yet"
+      },
+      "price": [
+        {
+          "row": "Elevenlabs Text to Speech, v4"
+        }
+      ]
+    },
+    {
+      "id": "elevenlabs/eleven-v4-turbo",
+      "lab": "ElevenLabs",
+      "name": "Eleven v4 Turbo",
+      "kie": "elevenlabs/text-to-speech-v4-turbo",
+      "role": "speech",
+      "voices": ["pNInz6obpgDQGcFmaJgB","Xb7hH8MSUJpSbSDYk0k2","pqHfZKP75CvOlQylNhV4","nPczCjzI2devNBz1zQrb","N2lVS1w4EtoT3dr4eOWO","IKne3meq5aSn9XLyUdCD","iP95p4xoKVk53GoZ742B","onwK4e9ZLuTAKqWW03F9","cjVigY5qzO86Huf0OWal","JBFqnCBsd6RMkjVDRZzb","SOYHLrjzK2X1ezoPC6cr","cgSgspJ2msm6clMCkdW9","FGY2WhTYpPnrIDTdsKH5","TX3LPaxmHKxFdv7VOQHJ","pFZP5JQG7iQjIQuC4Bku","XrExE9yKIg1WjnnlVkGX","SAz9YHcvj6GT2YYXdXww","CwhRBWXzGAHq8TQ4Fs17","EXAVITQu4vr4xnSDxMaL","bIHbv24MWmeRgasZH58o"],
+      "dialogue": "list",
+      "speakers": 10,
+      "tags": true,
+      "fields": {},
+      "note": "one voice or a dialogue (10,000 characters in all); audio tags such as [laughs]",
+      "options": [
+        {
+          "key": "stability",
+          "label": "Stability",
+          "type": "slider",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.5,
+          "hint": "lower is more expressive, higher steadier"
+        },
+        {
+          "key": "similarity_boost",
+          "label": "Similarity",
+          "type": "slider",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "default": 0.75,
+          "hint": "how close to the voice it stays"
+        },
+        {
+          "key": "language_code",
+          "label": "Language",
+          "type": "select",
+          "values": [
+            {
+              "value": "",
+              "label": "Auto"
+            },
+            {
+              "value": "af",
+              "label": "af"
+            },
+            {
+              "value": "am",
+              "label": "am"
+            },
+            {
+              "value": "ar",
+              "label": "ar"
+            },
+            {
+              "value": "hy",
+              "label": "hy"
+            },
+            {
+              "value": "as",
+              "label": "as"
+            },
+            {
+              "value": "ast",
+              "label": "ast"
+            },
+            {
+              "value": "az",
+              "label": "az"
+            },
+            {
+              "value": "be",
+              "label": "be"
+            },
+            {
+              "value": "bn",
+              "label": "bn"
+            },
+            {
+              "value": "bs",
+              "label": "bs"
+            },
+            {
+              "value": "bg",
+              "label": "bg"
+            },
+            {
+              "value": "my",
+              "label": "my"
+            },
+            {
+              "value": "yue",
+              "label": "yue"
+            },
+            {
+              "value": "ca",
+              "label": "ca"
+            },
+            {
+              "value": "ceb",
+              "label": "ceb"
+            },
+            {
+              "value": "ny",
+              "label": "ny"
+            },
+            {
+              "value": "hr",
+              "label": "hr"
+            },
+            {
+              "value": "cs",
+              "label": "cs"
+            },
+            {
+              "value": "da",
+              "label": "da"
+            },
+            {
+              "value": "nl",
+              "label": "nl"
+            },
+            {
+              "value": "en",
+              "label": "en"
+            },
+            {
+              "value": "et",
+              "label": "et"
+            },
+            {
+              "value": "fil",
+              "label": "fil"
+            },
+            {
+              "value": "fi",
+              "label": "fi"
+            },
+            {
+              "value": "fr",
+              "label": "fr"
+            },
+            {
+              "value": "ff",
+              "label": "ff"
+            },
+            {
+              "value": "gl",
+              "label": "gl"
+            },
+            {
+              "value": "ka",
+              "label": "ka"
+            },
+            {
+              "value": "de",
+              "label": "de"
+            },
+            {
+              "value": "el",
+              "label": "el"
+            },
+            {
+              "value": "gu",
+              "label": "gu"
+            },
+            {
+              "value": "ha",
+              "label": "ha"
+            },
+            {
+              "value": "he",
+              "label": "he"
+            },
+            {
+              "value": "hi",
+              "label": "hi"
+            },
+            {
+              "value": "hu",
+              "label": "hu"
+            },
+            {
+              "value": "is",
+              "label": "is"
+            },
+            {
+              "value": "id",
+              "label": "id"
+            },
+            {
+              "value": "ga",
+              "label": "ga"
+            },
+            {
+              "value": "it",
+              "label": "it"
+            },
+            {
+              "value": "ja",
+              "label": "ja"
+            },
+            {
+              "value": "jv",
+              "label": "jv"
+            },
+            {
+              "value": "kam",
+              "label": "kam"
+            },
+            {
+              "value": "kn",
+              "label": "kn"
+            },
+            {
+              "value": "kk",
+              "label": "kk"
+            },
+            {
+              "value": "ky",
+              "label": "ky"
+            },
+            {
+              "value": "ko",
+              "label": "ko"
+            },
+            {
+              "value": "lo",
+              "label": "lo"
+            },
+            {
+              "value": "lv",
+              "label": "lv"
+            },
+            {
+              "value": "ln",
+              "label": "ln"
+            },
+            {
+              "value": "lt",
+              "label": "lt"
+            },
+            {
+              "value": "lg",
+              "label": "lg"
+            },
+            {
+              "value": "lb",
+              "label": "lb"
+            },
+            {
+              "value": "mk",
+              "label": "mk"
+            },
+            {
+              "value": "ms",
+              "label": "ms"
+            },
+            {
+              "value": "ml",
+              "label": "ml"
+            },
+            {
+              "value": "mt",
+              "label": "mt"
+            },
+            {
+              "value": "zh",
+              "label": "zh"
+            },
+            {
+              "value": "mi",
+              "label": "mi"
+            },
+            {
+              "value": "mr",
+              "label": "mr"
+            },
+            {
+              "value": "mn",
+              "label": "mn"
+            },
+            {
+              "value": "ne",
+              "label": "ne"
+            },
+            {
+              "value": "no",
+              "label": "no"
+            },
+            {
+              "value": "oc",
+              "label": "oc"
+            },
+            {
+              "value": "or",
+              "label": "or"
+            },
+            {
+              "value": "ps",
+              "label": "ps"
+            },
+            {
+              "value": "fa",
+              "label": "fa"
+            },
+            {
+              "value": "pl",
+              "label": "pl"
+            },
+            {
+              "value": "pt",
+              "label": "pt"
+            },
+            {
+              "value": "pa",
+              "label": "pa"
+            },
+            {
+              "value": "ro",
+              "label": "ro"
+            },
+            {
+              "value": "ru",
+              "label": "ru"
+            },
+            {
+              "value": "sr",
+              "label": "sr"
+            },
+            {
+              "value": "sn",
+              "label": "sn"
+            },
+            {
+              "value": "sd",
+              "label": "sd"
+            },
+            {
+              "value": "sk",
+              "label": "sk"
+            },
+            {
+              "value": "sl",
+              "label": "sl"
+            },
+            {
+              "value": "so",
+              "label": "so"
+            },
+            {
+              "value": "ckb",
+              "label": "ckb"
+            },
+            {
+              "value": "es",
+              "label": "es"
+            },
+            {
+              "value": "sw",
+              "label": "sw"
+            },
+            {
+              "value": "sv",
+              "label": "sv"
+            },
+            {
+              "value": "tg",
+              "label": "tg"
+            },
+            {
+              "value": "ta",
+              "label": "ta"
+            },
+            {
+              "value": "te",
+              "label": "te"
+            },
+            {
+              "value": "th",
+              "label": "th"
+            },
+            {
+              "value": "tr",
+              "label": "tr"
+            },
+            {
+              "value": "uk",
+              "label": "uk"
+            },
+            {
+              "value": "ur",
+              "label": "ur"
+            },
+            {
+              "value": "uz",
+              "label": "uz"
+            },
+            {
+              "value": "vi",
+              "label": "vi"
+            },
+            {
+              "value": "cy",
+              "label": "cy"
+            },
+            {
+              "value": "wo",
+              "label": "wo"
+            },
+            {
+              "value": "yo",
+              "label": "yo"
+            },
+            {
+              "value": "zu",
+              "label": "zu"
+            }
+          ],
+          "default": "",
+          "hint": "read in this language; Auto follows the text"
+        }
+      ],
+      "skip": {
+        "text": "one voice goes as a dialogue of one line",
+        "voice": "one voice goes as a dialogue of one line",
+        "audio_effects": "a filter, a room and a background noise in one object: ElevenLabs straight offers them, not this router yet"
+      },
+      "price": [
+        {
+          "row": "Elevenlabs Text to Speech, v4 turbo"
+        }
+      ]
     }
-  ]
+  ],
+  "left": {
+    "kie/nsfw-moderation": "a moderation verdict (pass or block) on a text or an image, not an image",
+    "grok-imagine-image-2-0/segment-map": "a step of Segment Edit (the segments of an image, free): Segment Edit then needs that task's id and the segments' numbers, which the dashboard cannot pick yet",
+    "grok-imagine-image-2-0/segment-edit": "edits the segments of a Segment Map task by their numbers: the dashboard cannot pick them yet",
+    "ideogram/v3-edit": "needs a separate black-and-white mask file: the engine paints the area on the image itself",
+    "google/gemini-omni-flash-1-2-extend": "extends a Gemini Omni 1.2 video by its Kie task id (360p or 720p): Extend makes the next shot from the last frame",
+    "omnihuman-1-5/subject-detection": "a step of OmniHuman 1.5 (who speaks in a photo): its masks are painted in the dashboard",
+    "omnihuman-1-5/human-identification": "a step of OmniHuman 1.5 (whether a photo shows a person): not a video"
+  }
 }

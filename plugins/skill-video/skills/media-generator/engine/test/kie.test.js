@@ -314,7 +314,7 @@ test('Kie\'s estimates: per second with the input video, per image, a missing ro
 // the shipped list: its shape, its lists sorted; every tool has a model on Kie that can run it
 test('the shipped Kie list is normalized, and every tool that generates runs on Kie with models able to', () => {
   const dir = path.dirname(engine), list = JSON.parse(fs.readFileSync(path.join(dir, 'providers', 'kie-models.json'), 'utf8'))
-  const RES = ['360p', '480p', '540p', '580p', '720p', '768p', '1080p', '1K', '1.5K', '2K', '4K'], ratio = r => r.split(':').reduce((a, b) => a / b)
+  const RES = ['360p', '480p', '512p', '540p', '580p', '720p', '768p', '1080p', '1440p', '1K', '1.5K', '2K', '3K', '4K', '8K'], ratio = r => r.split(':').reduce((a, b) => a / b)
   const sorted = (l, by, at) => assert.deepEqual(l, l.toSorted((a, b) => by(a) - by(b)), at)
   const roles = { image: ['create', 'both', 'edit'], video: ['generate', 'edit', 'upscale', 'avatar'], speech: ['speech', 'music', 'sound', 'stems', 'extras'] }
   const NAMES = ['prompt', 'images', 'first_frame', 'last_frame', 'video', 'audio', 'resolution', 'aspect_ratio', 'duration', 'sound', 'seed', 'n', 'quality', 'background', 'factor', 'text', 'voice']

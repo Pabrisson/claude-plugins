@@ -5,6 +5,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { imageTokens, inputTokens } from '../lib/cost.js'
 import { retry429, windowed } from '../lib/limit.js'
 import { OPTIONS, palette, resolveOptions, SKIP } from '../lib/options.js'
 import { voiceInfo } from '../lib/voices.js'
@@ -87,6 +88,8 @@ export function readSpec(text) {
   // its kind and lab from its tag (« docs/en/Market/Video Models/Kling »), its name from its title
   const tag = /Market\/(Image|Video|Music|Audio)\s+Models\/([^\n]+)/i.exec(text), kind = tag?.[1]?.toLowerCase(), lab = tag?.[2]?.trim()
   const title = /^#\s+(.+)$/m.exec(text)?.[1]?.trim()
+  // a model Kie no longer runs (its page says so: 410, not charged)
+  const gone = /No longer available|Discontinued/.test(text)
   const indent = l => l.length - l.trimStart().length
   // the items of the first « enum: » under line i, within its block
   const enumUnder = i => {
@@ -106,7 +109,7 @@ export function readSpec(text) {
   const models = enumUnder(i)
   // the input beside the model, before or after it (Nano Banana Pro's page put it first, 2026-10-31)
   const at = lines.findIndex(l => /^\s+input:\s*$/.test(l) && indent(l) === indent(lines[i]))
-  if (at < 0) return { kind, lab, title, models, props, required }
+  if (at < 0) return { kind, lab, title, models, props, required, gone }
   const pi = lines.findIndex((l, j) => j > at && /^\s+properties:\s*$/.test(l)), d = indent(lines[pi]) + 2
   for (let j = pi + 1; j < lines.length; j++) {
     const l = lines[j], n = indent(l)
@@ -125,7 +128,7 @@ export function readSpec(text) {
     const val = k => block.map(b => own(k).exec(b)?.[1]).find(Boolean)?.replace(/^'|'$/g, '')
     props[key] = { type: val('type'), maxItems: val('maxItems'), default: val('default'), enum: enumUnder(j) }
   }
-  return { kind, lab, title, models, props, required }
+  return { kind, lab, title, models, props, required, gone }
 }
 
 // a catalog model in the hand list's shape, from its page: its known inputs named for the engine; null when one it
@@ -133,7 +136,7 @@ export function readSpec(text) {
 const KNOWN = { prompt: 'prompt', image_urls: 'images', input_urls: 'images', image_input: 'images', reference_image_urls: 'images', image_url: 'images', input_image: 'images', image: 'images',
   first_frame_url: 'first_frame', last_frame_url: 'last_frame', end_image_url: 'last_frame', tail_image_url: 'last_frame', video_url: 'video', video_urls: 'video', reference_video_urls: 'video', audio_url: 'audio', reference_audio_urls: 'audio',
   resolution: 'resolution', aspect_ratio: 'aspect_ratio', duration: 'duration', generate_audio: 'sound', sound: 'sound', seed: 'seed', num_images: 'n', text: 'text', voice: 'voice', upscale_factor: 'factor', background: 'background' }
-const RES = ['360p', '480p', '540p', '720p', '768p', '1080p', '1K', '1.5K', '2K', '4K']
+const RES = ['360p', '480p', '512p', '540p', '720p', '768p', '1080p', '1440p', '1K', '1.5K', '2K', '3K', '4K', '8K']
 const ratio = r => r.split(':').reduce((a, b) => a / b)
 // a title without its lab in front (« Grok Imagine Image 2.0 » → « Image 2.0 »), unless a version follows it (« Qwen 2.1 »)
 const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -196,7 +199,8 @@ export function fromSpec(name, spec) {
 
 // the models Kie lists that the hand list lacks, from its docs pages (each read once, then kept); its prices
 async function fetchCatalog(hand, before) {
-  const known = new Set(Object.values(hand).flat().flatMap(m => (typeof m.kie === 'string' ? [m.kie] : Object.values(m.kie ?? {}).map(v => v.model ?? v))))
+  // the list's own, and the ones it leaves out on purpose (its left, each with why)
+  const known = new Set([...['image', 'video', 'speech'].flatMap(k => hand[k] ?? []).flatMap(kieNames), ...Object.keys(hand.left ?? {})])
   const paths = await fetch(`${base()}/api/v1/playground/model-paths`, { signal: AbortSignal.timeout(15e3) }).then(r => r.json()).then(j => j.data ?? [])
   const index = await fetch(`${docs()}/llms.txt`, { signal: AbortSignal.timeout(15e3) }).then(r => r.text())
   const pages = { ...before?.pages }
@@ -209,7 +213,7 @@ async function fetchCatalog(hand, before) {
   const out = { image: [], video: [], speech: [], unwired: [] }
   for (const name of paths.filter(n => !known.has(n))) {
     const spec = Object.values(pages).find(s => s.models?.includes(name))
-    if (!spec) continue
+    if (!spec || spec.gone) continue
     const m = fromSpec(name, spec)
     if (!m) { if (['image', 'video', 'music', 'audio'].includes(spec.kind)) out.unwired.push(name); continue }
     out[m.role === 'speech' ? 'speech' : spec.kind === 'image' ? 'image' : 'video'].push(m)
@@ -247,8 +251,10 @@ function freshen(name, force) {
 const serving = () => process.argv[2] === 'serve'
 
 // the hand list's entry, or the catalog's, for a model id
+const kieNames = m => (typeof m.kie === 'string' ? [m.kie] : Object.values(m.kie ?? {}).map(v => v.model ?? v))
+export const akaOf = m => [...new Set([...(m.aka ?? []), ...kieNames(m)])].filter(n => n !== m.id && n !== 'suno')
 function entry(kind, id) {
-  const m = list()[kind]?.find(x => x.id === id) ?? catalog?.[kind]?.find(x => x.id === id)
+  const m = list()[kind]?.find(x => x.id === id) ?? list()[kind]?.find(x => akaOf(x).includes(id)) ?? catalog?.[kind]?.find(x => x.id === id)
   if (!m) throw new Error(`no ${kind} model ${id} on Kie: media.mjs models ${kind === 'speech' ? 'audio' : kind}`)
   return m
 }
@@ -267,6 +273,12 @@ export function build(m, mode, vals) {
   for (const [name, v] of Object.entries(vals)) {
     const key = fields[name], rule = m.values?.[name]
     if (!key || v == null || v === '' || (Array.isArray(v) && !v.length)) continue
+    // Ideogram's Character Remix: the image remixed, the character, then the style references
+    if (Array.isArray(key)) {
+      const all = [v].flat()
+      key.forEach((k, i) => { const part = i === key.length - 1 ? all.slice(i) : all.slice(i, i + 1); if (part.length) input[k.replace(/\[\]$/, '')] = k.endsWith('[]') ? part : part[0] })
+      continue
+    }
     const cast = x => (rule === 'string' ? String(x) : rule === 'number' ? +x : rule && typeof rule === 'object' ? (rule[x] ?? x) : x)
     if (key.endsWith('[]')) input[key.slice(0, -2)] = [...(input[key.slice(0, -2)] ?? []), ...[v].flat().map(cast)]
     else input[key] = cast([v].flat()[0])
@@ -285,13 +297,26 @@ const modeOf = (kind, m, has) => (kind === 'image' ? (has.images ? 'refs' : 'tex
 
 // how much of a row this request is: seconds, images, characters or tokens (Gemini speech ≈ 25 audio tokens a
 // second, 1.5 s + 14 characters a second: OpenRouter's measure, 2026-10-31)
+// GPT Image 2.6 on Kie bills tokens: OpenAI's counts by quality at 1K, by area above (2K 4×, 4K 2880² px)
+// ponytail: OpenAI's published counts for its earlier models, scaled by area; to measure on a real bill
+const AREA = { '1K': 1, '2K': 4, '4K': 7.91 }
+function gptTokens(desc, est) {
+  if (/Image Output/.test(desc)) return imageTokens('openai/gpt-image-2.6', est.resolution, est.quality, est.ratio) * (AREA[est.resolution] ?? 1) * (est.n ?? 1)
+  if (/Image Input/.test(desc)) return (est.sizes?.length ? est.sizes : Array(est.refs ?? 0).fill([])).reduce((a, s) => a + inputTokens('openai/', s), 0)
+  return (typeof est.text === 'string' ? est.text.length : est.text ?? 0) / 4
+}
 function amountOf(row, desc, est, rule) {
   const chars = typeof est.text === 'string' ? est.text.length : est.text ?? 0
   // an edit priced before its video is chosen: 5 s, like a new shot; a model whose length isn't asked: Kie's default,
   // said by its rule (Grok's 6 s)
-  if (/second/.test(row.unit)) return (est.duration ?? est.source_duration ?? rule.seconds ?? 5) + (rule.in && est.input === 'video' ? est.source_duration ?? 0 : 0)
-  // an input image's row (Qwen Image 3.0's) counts the images sent
-  if (/image/.test(row.unit)) return /, input,/.test(desc) ? est.refs ?? est.images ?? 1 : est.n ?? 1
+  // a video sent billed apart (HappyWan Prime's « input video » row): its seconds; an add-on of the output alone (Kling's
+  // HDR) never counts them
+  if (/second/.test(row.unit) && /input video$/i.test(desc)) return est.source_duration ?? 0
+  if (/second/.test(row.unit)) return (est.duration ?? est.source_duration ?? rule.seconds ?? 5) + (rule.in && est.input === 'video' && !/output seconds only/.test(desc) ? est.source_duration ?? 0 : 0)
+  // an input image's row (Qwen Image 3.0's, Seedream 5.5's, a reference image's) counts the images sent; a count a setting
+  // gives (layers: the most asked, or the model's most when it decides)
+  if (/image/.test(row.unit)) return /, input\b|input image|reference image/i.test(desc) ? est.refs ?? est.images ?? 1 : rule.count ? (Number.isFinite(+est[rule.count]) ? +est[rule.count] : rule.max) : est.n ?? 1
+  if (/million tokens/.test(row.unit) && rule.tokens === 'gpt') return gptTokens(desc, est) / 1e6
   if (/1000 char/.test(row.unit)) return chars / 1000
   if (/million tokens/.test(row.unit)) return (/input/i.test(desc) ? chars / 4 : 25 * (1.5 + chars / 14)) / 1e6
   return 1
@@ -299,8 +324,12 @@ function amountOf(row, desc, est, rule) {
 export function estimateKie(kind, m, est, rows = prices?.rows ?? {}) {
   if (!m.pricing?.length) return { amount: null, unit: 'usd', known: false, detail: CATALOG_PRICES.none[m.model] ?? (m.new ? 'new on Kie: its price is not in the list yet' : 'no price on Kie\'s list') }
   const mode = modeOf(kind, m, { images: (est.refs ?? est.images ?? 0) > 0, video: est.input === 'video', frames: est.input === 'image' })
-  const ctx = { ...est, mode, input: mode === 'video' ? 'video' : mode === 'text' ? 'text' : 'image' }
+  // the model's options as asked, else their defaults (Ideogram's speed, Kling's HDR, the layers asked)
+  const options = Object.fromEntries((m.params?.options ?? []).map(o => [o.key, est.options?.[o.key] ?? o.default]))
+  const ctx = { ...options, ...est, mode, input: mode === 'video' ? 'video' : mode === 'text' ? 'text' : 'image' }
   const rule = m.pricing.find(r => Object.entries(r.when ?? {}).every(([k, v]) => String(ctx[k]) === String(v)))
+  // a price that hangs on what the model decides (how many layers it returns)
+  if (rule?.unknown) return { amount: null, unit: 'usd', known: false, detail: rule.unknown }
   const descs = [rule?.row].flat().filter(Boolean)
   if (!rule || descs.some(d => !rows[d])) return { amount: null, unit: 'usd', known: false, detail: rule ? 'Kie\'s price list not read yet' : 'no price for these settings' }
   let usd = 0, credits = 0
@@ -308,7 +337,8 @@ export function estimateKie(kind, m, est, rows = prices?.rows ?? {}) {
     const r = rows[d], q = amountOf(r, d, ctx, rule)
     usd += r.usd * q
     credits += r.credits * q
-    return /second/.test(r.unit) ? `${r.credits} credits/s × ${+q.toFixed(2)} s` : /image/.test(r.unit) ? `${r.credits} credits × ${q}` : `${r.credits} credits ${r.unit}`
+    return /second/.test(r.unit) ? `${r.credits} credits/s × ${+q.toFixed(2)} s` : /image/.test(r.unit) ? `${r.credits} credits × ${q}${rule.count && !Number.isFinite(+ctx[rule.count]) ? ' at most' : ''}`
+      : /million tokens/.test(r.unit) ? `${r.credits} credits per million tokens × ${Math.round(q * 1e6)}` : `${r.credits} credits ${r.unit}`
   })
   return { amount: Math.round(usd * 1e4) / 1e4, unit: 'usd', known: true, credits: Math.round(credits * 100) / 100, detail: `${parts.join(' + ')} = ${Math.round(credits * 100) / 100} credits` }
 }
@@ -432,10 +462,10 @@ export default {
     const hand = list()[kind]
     if (!hand) throw new Error(`no ${kind} models on Kie`)
     // (a catalog read before the list took one of its models in shows it no more)
-    const ids = new Set(hand.map(m => m.id)), names = new Set(hand.flatMap(m => (typeof m.kie === 'string' ? [m.kie] : Object.values(m.kie ?? {}).map(v => v.model ?? v))))
+    const ids = new Set(hand.map(m => m.id)), names = new Set([...hand.flatMap(kieNames), ...Object.keys(list().left ?? {})])
     return [...hand, ...(catalog?.[kind] ?? []).filter(m => !ids.has(m.id) && !names.has(m.kie))].map(m => ({
       ...(m.new ? { new: true, from: null, since: m.since ?? null } : {}), ...(m.note ? { note: m.note } : {}),
-      model: m.id, name: `${m.lab}: ${m.name}`, lab: m.lab, kind, role: m.role,
+      model: m.id, name: `${m.lab}: ${m.name}`, lab: m.lab, kind, role: m.role, ...(m.new ? {} : { aka: akaOf(m) }),
       params: kind === 'image'
         ? { resolution: m.resolutions, aspect_ratio: m.aspect_ratios, n: { min: 1, max: m.max_images ?? 1 }, references: m.references ?? 0, seed: !!m.seed, quality: m.quality ?? null, background: m.background ?? null, options: resolveOptions(m.options) }
         : kind === 'video'

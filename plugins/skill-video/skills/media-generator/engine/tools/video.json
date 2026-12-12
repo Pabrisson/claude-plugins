@@ -346,8 +346,8 @@
     ],
     "fields": [{ "key": "motion", "label": "Attitude", "type": "text", "placeholder": "calm, nods now and then" }],
     "template": "The person speaks the audio, natural lip-sync and facial expressions, {motion}. {prompt}",
-    "models": ["heygen/avatar-iv"],
-    "kie": { "models": ["kwaivgi/kling-ai-avatar-pro", "bytedance/omnihuman-1.5", "bytedance/omnihuman-2.0"], "also": ["kwaivgi/kling-ai-avatar-standard", "meigen-ai/infinitalk", "alibaba/wan-2.7"] }
+    "models": ["heygen/avatar-iv"], "also": ["heygen/heygen-avatar-6", "heygen/heygen-avatar-6-turbo"],
+    "kie": { "models": ["kwaivgi/kling-ai-avatar-pro", "bytedance/omnihuman-1.5", "bytedance/omnihuman-2.0"], "also": ["kwaivgi/kling-ai-avatar-standard", "meigen-ai/infinitalk", "alibaba/wan-2.7", "longcat/avatar-1.6"] }
   },
   {
     "id": "speech-to-video", "label": "Speech to video", "group": "Characters", "mode": "create", "icon": "audio-waveform",
@@ -358,9 +358,9 @@
     ],
     "fields": [],
     "template": "Whoever is in the image speaks or sings the audio, the scene moving with it. {prompt}",
-    "models": ["alibaba/wan-2.7"], "also": ["heygen/avatar-iv"],
+    "models": ["alibaba/wan-2.7"], "also": ["heygen/avatar-iv", "heygen/heygen-avatar-6", "heygen/heygen-avatar-6-turbo"],
     "why": { "bytedance/seedance-2.0": "The sound as a reference beside its first frame, 4 to 15 s, up to 4K", "alibaba/wan-2.7": "A voice drives its first frame, up to 1080p" },
-    "kie": { "models": ["alibaba/wan-2.2-s2v-turbo", "bytedance/seedance-2.0", "alibaba/wan-2.7"], "also": ["meigen-ai/infinitalk", "kwaivgi/kling-ai-avatar-pro", "kwaivgi/kling-ai-avatar-standard", "bytedance/omnihuman-1.5", "bytedance/omnihuman-2.0"] }
+    "kie": { "models": ["alibaba/wan-2.2-s2v-turbo", "bytedance/seedance-2.0", "alibaba/wan-2.7"], "also": ["meigen-ai/infinitalk", "kwaivgi/kling-ai-avatar-pro", "kwaivgi/kling-ai-avatar-standard", "bytedance/omnihuman-1.5", "bytedance/omnihuman-2.0", "longcat/avatar-1.6", "lightricks/ltx-2.5-fast-audio"] }
   },
   {
     "id": "free-edit", "label": "Custom edit", "group": "Custom", "mode": "edit", "icon": "wand",
@@ -374,8 +374,8 @@
     "template": "{prompt}. Change only that, keep everything else of the video identical.",
     "keyframe": {"template": "{prompt}. Change only that, keep everything else of the image identical.", "apply": "{prompt}, as the keyframe shows. Change only that, keep everything else of the video identical."},
     "models": ["black-forest-labs/flux-video-edit", "runway/aleph-2", "bytedance/seedance-2.0-mini"],
-    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5"],
-    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit"] },
+    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash", "google/gemini-omni-1.1-flash", "bytedance/seedance-2.5-flash"],
+    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit", "bytedance/seedance-2.5-flash", "kwaivgi/kling-4.0-flash", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash", "kwaivgi/kling-v3.0-motion-control", "alibaba/wan-2.2-animate-move"] },
     "why": {"bytedance/seedance-2.5": "Edits the video itself, with its Elements' images, up to 1080p", "kwaivgi/kling-4.0": "Remakes the shot from your video, Elements beside it, at a lower price"}
   },
   {
@@ -389,8 +389,8 @@
     "template": "Redraw every frame of the video in the style of {style}. Keep the motion, camera move, framing, timing, poses and expressions exactly as filmed; only the look changes. {references} {prompt}",
     "keyframe": {"tool": "restyle", "apply": "Redraw every frame of the video in the look of the keyframe: {style}. Keep the motion, camera move, framing, timing, poses and expressions exactly as filmed; only the look changes. {prompt}"},
     "models": ["black-forest-labs/flux-video-edit", "runway/aleph-2", "bytedance/seedance-2.0-mini"],
-    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5"],
-    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit"] },
+    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash", "google/gemini-omni-1.1-flash", "bytedance/seedance-2.5-flash"],
+    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit", "bytedance/seedance-2.5-flash", "kwaivgi/kling-4.0-flash", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash"] },
     "why": {"bytedance/seedance-2.5": "Edits the video itself, with its Elements' images, up to 1080p", "kwaivgi/kling-4.0": "Remakes the shot from your video, Elements beside it, at a lower price"}
   },
   {
@@ -420,7 +420,7 @@
     ],
     "template": "{prompt}",
     "models": ["black-forest-labs/flux-video-upscale"],
-    "kie": { "models": ["topaz/video-upscale"] }
+    "kie": { "models": ["topaz/video-upscale"], "also": ["kie/video-upscale"] }
   },
   {
     "id": "relight-atmosphere", "label": "Relight & atmosphere", "group": "Light & color", "mode": "edit", "icon": "sun",
@@ -441,8 +441,8 @@
     ],
     "template": "Relight the video: {light}. Light and shadows follow the 3D scene through the whole shot, nothing else changes. {prompt}",
     "keyframe": {"tool": "relight", "apply": "Relight the whole video as the keyframe shows: {light}. Light and shadows follow the 3D scene through the whole shot, nothing else changes. {prompt}"},
-    "models": ["runway/aleph-2", "black-forest-labs/flux-video-edit"],
-    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "alibaba/wan-2.7-video-edit", "kwaivgi/kling-v3.0-omni-transformation"] },
+    "models": ["runway/aleph-2", "black-forest-labs/flux-video-edit"], "also": ["alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash", "google/gemini-omni-1.1-flash", "bytedance/seedance-2.5-flash"],
+    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "alibaba/wan-2.7-video-edit", "kwaivgi/kling-v3.0-omni-transformation"], "also": ["bytedance/seedance-2.5-flash", "kwaivgi/kling-4.0-flash", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash"] },
     "why": {"bytedance/seedance-2.5": "Edits the video itself, with its Elements' images, up to 1080p", "kwaivgi/kling-4.0": "Remakes the shot from your video, Elements beside it, at a lower price"}
   },
   {
@@ -487,8 +487,8 @@
     ],
     "template": "Recolor the video: {grade}, {temperature}, {saturation}, {contrast}, {exposure}, {items}. Keep the motion, framing, timing, light direction and everything else identical. {prompt}",
     "keyframe": {"template": "Recolor the image: {grade}, {temperature}, {saturation}, {contrast}, {exposure}, {items}. Keep the framing, light direction and everything else identical. {prompt}", "apply": "Recolor the whole video as the keyframe shows: {grade}, {temperature}, {saturation}, {contrast}, {exposure}, {items}. Keep the motion, framing, timing, light direction and everything else identical. {prompt}"},
-    "models": ["black-forest-labs/flux-video-edit", "runway/aleph-2"],
-    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "alibaba/wan-2.7-video-edit", "kwaivgi/kling-v3.0-omni-transformation"] },
+    "models": ["black-forest-labs/flux-video-edit", "runway/aleph-2"], "also": ["alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash", "google/gemini-omni-1.1-flash", "bytedance/seedance-2.5-flash"],
+    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "alibaba/wan-2.7-video-edit", "kwaivgi/kling-v3.0-omni-transformation"], "also": ["bytedance/seedance-2.5-flash", "kwaivgi/kling-4.0-flash", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash"] },
     "why": {"bytedance/seedance-2.5": "Edits the video itself, with its Elements' images, up to 1080p", "kwaivgi/kling-4.0": "Remakes the shot from your video, Elements beside it, at a lower price"}
   },
   {
@@ -508,8 +508,8 @@
     "template": "Replace {old} ({sketch}) {element} {references}, keeping its position, motion and the lighting. Everything else stays identical. {prompt}",
     "keyframe": {"template": "Replace {old} ({sketch}) {element} {references}, at the same place and size, in the same light and perspective. Everything else stays identical. {prompt}", "apply": "Replace {old} {element}, exactly as the keyframe shows it, its whole look included: clothes, colors and shape. Keep its position, motion and the lighting through the whole shot. Everything else stays identical. {prompt}", "required": true},
     "models": ["runway/aleph-2", "bytedance/seedance-2.0-mini"],
-    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5"],
-    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit", "alibaba/wan-2.2-animate-replace"] },
+    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash", "google/gemini-omni-1.1-flash", "bytedance/seedance-2.5-flash"],
+    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit", "alibaba/wan-2.2-animate-replace", "bytedance/seedance-2.5-flash", "kwaivgi/kling-4.0-flash", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash"] },
     "why": {"bytedance/seedance-2.5": "Edits the video itself, with its Elements' images, up to 1080p", "kwaivgi/kling-4.0": "Remakes the shot from your video, Elements beside it, at a lower price"}
   },
   {
@@ -523,8 +523,8 @@
     "template": "Remove {what} from the whole video and fill the background naturally. {sketch} Nothing else changes. {prompt}",
     "keyframe": {"template": "Remove {what} from the image and fill the background naturally. {sketch} Nothing else changes. {prompt}", "apply": "Remove {what} from the whole video as the keyframe shows, filling the background naturally. Nothing else changes. {prompt}"},
     "models": ["black-forest-labs/flux-video-edit", "runway/aleph-2", "bytedance/seedance-2.0-mini"],
-    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5"],
-    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit"] },
+    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash", "google/gemini-omni-1.1-flash", "bytedance/seedance-2.5-flash"],
+    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit", "bytedance/seedance-2.5-flash", "kwaivgi/kling-4.0-flash", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash"] },
     "why": {"bytedance/seedance-2.5": "Edits the video itself, with its Elements' images, up to 1080p", "kwaivgi/kling-4.0": "Remakes the shot from your video, Elements beside it, at a lower price"}
   },
   {
@@ -543,8 +543,8 @@
     "template": "In the video, change only {sketch}: put {change} {element} {references} there, following the camera and the motion through the whole shot, in the scene's light. No magenta in the result; everything outside that area stays identical. {prompt}",
     "keyframe": {"template": "In the image, change only {sketch}: put {change} {element} {references} there, in the scene's light and perspective. No magenta in the result; everything outside that area stays identical. {prompt}", "apply": "Put {change} {element} where the keyframe shows it, exactly as it looks there, following the camera and the motion through the whole shot, in the scene's light. Everything else stays identical. {prompt}", "required": true},
     "models": ["runway/aleph-2", "bytedance/seedance-2.0-mini"],
-    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5"],
-    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit"] },
+    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash", "google/gemini-omni-1.1-flash", "bytedance/seedance-2.5-flash"],
+    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit", "bytedance/seedance-2.5-flash", "kwaivgi/kling-4.0-flash", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash"] },
     "why": {"bytedance/seedance-2.5": "Edits the video itself, with its Elements' images, up to 1080p", "kwaivgi/kling-4.0": "Remakes the shot from your video, Elements beside it, at a lower price"}
   },
   {
@@ -562,8 +562,8 @@
     "template": "Replace the face of the person {who} in the video with the face of {character} {references}. Keep the head movements, expressions, eye direction, lip movements, lighting and skin tone match; hair, body, clothes and background stay identical. {prompt}",
     "keyframe": {"template": "Replace the face of the person {who} with the face of {character} {references}. Keep the head angle, expression, eye direction, lighting and skin tone match; hair, body, clothes and background stay identical. {prompt}", "apply": "Replace the face of the person {who} with the face of {character} as the keyframe shows it, keeping the head movements, expressions, eye direction and lip movements through the whole shot; hair, body, clothes and background stay identical. {prompt}", "required": true},
     "models": ["runway/aleph-2", "bytedance/seedance-2.0-mini"],
-    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5"],
-    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit"] },
+    "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.5", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash", "google/gemini-omni-1.1-flash", "bytedance/seedance-2.5-flash"],
+    "kie": { "models": ["bytedance/seedance-2.5", "kwaivgi/kling-4.0", "kwaivgi/kling-v3.0-omni-transformation", "alibaba/wan-2.7-video-edit"], "also": ["bytedance/seedance-2.0", "bytedance/seedance-2.0-fast", "bytedance/seedance-2.0-mini", "alibaba/happyhorse-video-edit", "bytedance/seedance-2.5-flash", "kwaivgi/kling-4.0-flash", "alibaba/happywan", "alibaba/happywan-prime", "google/gemini-omni-1.2-flash"] },
     "why": {"bytedance/seedance-2.5": "Edits the video itself, with its Elements' images, up to 1080p", "kwaivgi/kling-4.0": "Remakes the shot from your video, Elements beside it, at a lower price"}
   },
   {
@@ -574,7 +574,7 @@
     "template": "The person speaks the audio with natural lip-sync, the same look, place and framing. {prompt}",
     "routers": ["kie"],
     "models": [],
-    "kie": { "models": ["volcengine/video-to-video-lip-sync"], "also": ["bytedance/seedance-2.0", "kwaivgi/kling-ai-avatar-pro", "kwaivgi/kling-ai-avatar-standard", "meigen-ai/infinitalk", "bytedance/omnihuman-1.5", "bytedance/omnihuman-2.0"] }
+    "kie": { "models": ["volcengine/video-to-video-lip-sync"], "also": ["bytedance/seedance-2.0", "kwaivgi/kling-ai-avatar-pro", "kwaivgi/kling-ai-avatar-standard", "meigen-ai/infinitalk", "bytedance/omnihuman-1.5", "bytedance/omnihuman-2.0", "longcat/avatar-1.6"] }
   },
   {
     "id": "remove-background", "label": "Remove background", "group": "Retouch", "mode": "edit", "icon": "scissors",

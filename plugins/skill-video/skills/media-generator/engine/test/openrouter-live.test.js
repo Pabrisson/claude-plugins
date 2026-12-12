@@ -17,7 +17,8 @@ test('OpenRouter live: each listed model\'s settings sent or left out with a rea
   for (const m of list.video) {
     const api = videos.find(x => x.id === m.id)
     if (!api) continue
-    const pass = api.allowed_passthrough_parameters ?? [], own = (m.options ?? []).map(keyOf)
+    // (an option of OpenRouter's own request, top, is no provider's setting)
+    const pass = api.allowed_passthrough_parameters ?? [], own = (m.options ?? []).filter(o => !o.top).map(keyOf)
     for (const k of own) assert.ok(pass.includes(k) && (OPTIONS[k] || typeof m.options.find(o => keyOf(o) === k) === 'object'), `${m.id}: option ${k} is not one it takes`)
     // its driving sound goes under its own name (Wan 2.7's audio)
     assert.deepEqual(pass.filter(k => !own.includes(k) && k !== m.audio_param && !m.skip?.[k] && !SKIP[k]), [], `${m.id}: settings neither sent nor skipped`)

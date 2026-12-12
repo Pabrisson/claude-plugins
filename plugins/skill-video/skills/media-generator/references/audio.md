@@ -120,8 +120,8 @@ after, a credit a character; the user's yes, then `--accept-unknown`).
   accent"`, ElevenLabs, priced as Design a voice): the same 3 previews of the voice changed, kept the same way. Only a
   voice of the user's own (designed, kept, cloned): a premade one is refused. A voice of the Library not on the account
   yet is put there first (a paid plan's clone); one kept from Design a voice is there.
-- **Transcribe** (`audio --tool transcribe --in clip=<audio or video>`, ElevenLabs' Scribe v2, any router, 67 credits
-  a minute): `transcript.txt`, `captions.srt` and `words.json` (each word's time). `--option diarize=on` (each
+- **Transcribe** (`audio --tool transcribe --in clip=<audio or video>`, ElevenLabs' Scribe v2, or v3 with `--model
+  scribe_v3`, any router, about 37 credits a minute, a quarter more with keyterms): `transcript.txt`, `captions.srt` and `words.json` (each word's time). `--option diarize=on` (each
   speaker's turn: « Speaker 1: … », `num_speakers=2` at most so many), `tag_audio_events=on` ((laughter)…), `no_verbatim=on` (no ums), `--seed`,
   `language_code=fr`; `--field keyterms="Lucie, Kie.ai"` (names to get right). With `--field text="<the words said>"`
   its words are timed exactly instead (forced alignment, a transcript's rate): captions of a known script.

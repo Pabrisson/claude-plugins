@@ -72,7 +72,7 @@ test('OpenRouter\'s catalog: new models added once a day, the list kept for its 
   assert.deepEqual(c.image.map(m => m.id), ['fake/new-img'], 'the unserved one waits')
   // (the day it first showed: Settings lists the newest first)
   assert.equal(c.image[0].since, c.at)
-  assert.deepEqual({ ...c.image[0], since: undefined }, { since: undefined, id: 'fake/new-img', lab: 'NewLab', name: 'New Image', role: 'both', resolutions: ['1K', '4K'], aspect_ratios: ['9:16', '1:1', '16:9', 'auto'], max_images: 4, references: 6, quality: null, background: null, seed: true, options: [],
+  assert.deepEqual({ ...c.image[0], since: undefined }, { since: undefined, id: 'fake/new-img', lab: 'NewLab', name: 'New Image', role: 'both', resolutions: ['1K', '4K', '8K'], aspect_ratios: ['9:16', '1:1', '16:9', 'auto'], max_images: 4, references: 6, quality: null, background: null, seed: true, options: [],
     pricing: [[{ billable: 'output_image', unit: 'image', cost_usd: 0.05 }, { billable: 'output_image', unit: 'image', cost_usd: 0.2, variant: '4k' }]] })
   assert.deepEqual(c.speech.map(m => [m.id, m.voices]), [['fake/new-tts', ['ava', 'max']]])
   // within the day: the cache, no request; a new model runs like the list's
@@ -107,14 +107,15 @@ test('the shipped model list is normalized', () => {
     speech: ['id', 'lab', 'name', 'role', 'voices', 'pricing'],
   }
   const roles = { image: ['create', 'both', 'edit'], video: ['generate', 'edit', 'upscale', 'avatar'], speech: ['speech', 'music'] }
-  const RES = ['360p', '432p', '480p', '540p', '720p', '768p', '1080p', '1440p', '512', '768', '1K', '1.5K', '2K', '4K']
+  const RES = ['360p', '432p', '480p', '540p', '720p', '768p', '1080p', '1440p', '512', '768', '1K', '1.5K', '2K', '2.5K', '3.5K', '4K', '8K']
   const ratio = r => (r === 'auto' ? Infinity : r.split(':').reduce((a, b) => a / b))
   const sorted = (l, by) => assert.deepEqual(l, l.toSorted((a, b) => by(a) - by(b)))
   for (const kind of Object.keys(keys)) {
     assert.ok(list[kind].length > 0, kind)
     for (const m of list[kind]) {
       // its provider's slug, its own settings and the ones it leaves out, when it has some, before its prices
-      assert.deepEqual(Object.keys(m).filter(k => !['slug', 'audio_param', 'options', 'skip'].includes(k) && !(kind === 'speech' && k === 'seed')), keys[kind], m.id)
+      // (a video model's tasks: what OpenRouter's task asks of it, generate, edit, extend)
+      assert.deepEqual(Object.keys(m).filter(k => !['slug', 'audio_param', 'options', 'skip', 'tasks'].includes(k) && !(kind === 'speech' && k === 'seed')), keys[kind], m.id)
       assert.deepEqual(Object.keys(m).slice(-1), ['pricing'], m.id)
       assert.ok(roles[kind].includes(m.role), `${m.id}: role ${m.role}`)
       if (m.resolutions) (assert.ok(m.resolutions.every(r => RES.includes(r)), `${m.id}: ${m.resolutions}`), sorted(m.resolutions, r => RES.indexOf(r)))
@@ -524,7 +525,7 @@ test('speech: a voice that only answers PCM is wrapped into an MP3 at its rate; 
 
 test('ElevenLabs straight, never by the router: its models first, a voice, its options, a dialogue; billed in its credits', async () => {
   const list = await cli('models', 'audio')
-  const fx = 'filter_preset_id environment_id send_level distance background_noise_id pan previous_text next_text apply_language_text_normalization'
+  const fx = 'filter_preset_id environment_id send_level distance background_noise_id pan previous_text next_text'
   assert.match(list.out, new RegExp(`^elevenlabs:eleven_v4 {2}Eleven v4 {2}\\[speech, dialogue, audio tags, options stability similarity_boost language_code apply_text_normalization ${fx}\\]$`, 'm'))
   assert.match(list.out, new RegExp(`^elevenlabs:eleven_multilingual_v2 .*options stability similarity_boost style speed use_speaker_boost apply_text_normalization ${fx}\\]$`, 'm'))
   assert.doesNotMatch(list.out, /multilingual_sts/)
@@ -704,7 +705,9 @@ test('a voice designed or remixed: 3 previews, one kept as a voice of the accoun
 
 test('transcribe: a clip\'s words as text and captions, each speaker\'s turn; its text given, those words timed', async () => {
   const est = JSON.parse((await cli('audio', '--tool', 'transcribe', '--in', `clip=${at('talk.mp4')}`, '--estimate')).out)
-  assert.deepEqual([est.model, est.estimate.amount, est.estimate.known], ['scribe_v2', 4, true])
+  assert.deepEqual([est.model, est.estimate.amount, est.estimate.known], ['scribe_v2', 2, true])
+  // keyterms: a quarter more
+  assert.equal(JSON.parse((await cli('audio', '--tool', 'transcribe', '--in', `clip=${at('talk.mp4')}`, '--field', 'keyterms=Lucie', '--estimate')).out).estimate.amount, 3)
   const r = await cli('audio', '--tool', 'transcribe', '--in', `clip=${at('talk.mp4')}`, '--field', 'keyterms=Kie.ai, Lucie', '--option', 'diarize=on', '--spend', '4')
   assert.equal(r.code, 0, r.err)
   const f = sent('/el/v1/speech-to-text').form
@@ -1290,7 +1293,7 @@ test('the tools\' models: each in the shipped list, able to run its tool', () =>
         }
         if (kind === 'video') {
           const video = t.inputs.some(i => i.kind === 'video') && t.local !== 'extend'
-          if (video) assert.ok(['edit', 'upscale'].includes(m.role) || Object.keys(m.pricing).some(k => k.includes('with_video_input')), `${at} takes no video`)
+          if (video) assert.ok(['edit', 'upscale'].includes(m.role) || Object.keys(m.pricing).some(k => k.includes('with_video_input')) || m.tasks?.includes('edit'), `${at} takes no video`)
           else assert.ok(!['edit', 'upscale'].includes(m.role), `${at} cannot create`)
           for (const f of ['first_frame', 'last_frame']) if (needs.some(i => i.key === f) && m.role !== 'avatar') assert.ok(m.frames.includes(f), `${at}: no ${f}`)
           // Aleph 2 takes no image: on a tool with a keyframe, they make the keyframe

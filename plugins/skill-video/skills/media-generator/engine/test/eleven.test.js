@@ -57,7 +57,7 @@ test('voice-change: the estimate first, nothing sent without --spend; then the s
   assert.equal(ok.status, 0, ok.stderr)
   assert.match(ok.stdout, /spent: 50 credits/)
   const sent = log().find(c => c.u.includes('/v1/voice-changer/v1'))
-  assert.deepEqual(sent.form.model_id, ['eleven_multilingual_sts_v2'])
+  assert.deepEqual(sent.form.model_id, ['eleven_voice_changer_v2'])
   assert.deepEqual(sent.form.remove_background_noise, ['true'])
   assert.deepEqual(streams(at('out/talk.mp4')).streams.map(s => s.codec_type).sort(), ['audio', 'video'])
 })

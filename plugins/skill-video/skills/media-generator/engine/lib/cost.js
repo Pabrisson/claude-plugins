@@ -19,7 +19,8 @@ export function dims(resolution = '1080p', ratio = '16:9') {
 export function parseSku(key, value) {
   const k = key.toLowerCase(), rate = Number(value) / (k.includes('cents') ? 100 : 1)
   // measured_*: what the bill showed beyond the listed prices (a model's own minimum length, a ratio to its price)
-  const unit = k.startsWith('measured_minimum_seconds') ? 'min_seconds' : k.startsWith('measured_billed_ratio') ? 'ratio'
+  // input_video_seconds: a video sent, billed by its own seconds beside the output's (HappyWan, 2026-12)
+  const unit = k.startsWith('measured_minimum_seconds') ? 'min_seconds' : k.startsWith('measured_billed_ratio') ? 'ratio' : k.startsWith('input_video_seconds') ? 'input_second'
     : k.includes('minimum') ? 'minimum'
     : /image_input|images/.test(k) ? 'per_image'
     : k.includes('megapixel_second') ? 'mp_second'
@@ -27,11 +28,13 @@ export function parseSku(key, value) {
     : k.includes('second') ? 'second' : null
   return {
     key, rate, unit,
-    res: k.match(/480p|720p|768p|1080p|2k|4k/)?.[0] ?? null,
+    res: k.match(/360p|480p|540p|720p|768p|1080p|1440p|2k|4k|8k/)?.[0] ?? null,
     audio: k.includes('without_audio') ? false : k.includes('with_audio') ? true : null,
     input: k.startsWith('text_to_video') ? 'text' : k.startsWith('image_to_video') ? 'image' : k.includes('with_video_input') ? 'video'
       : k.includes('continuation') ? 'continuation' : k.startsWith('reference_') ? 'reference' : null,
     creativity: k.includes('precise') ? 'precise' : k.includes('creative') ? 'creative' : null,
+    // a quality tier (FLUX 3.1 Video's low, high), a price with reference images sent (its « reference » seconds)
+    quality: k.match(/_(low|high)_/)?.[1] ?? null, ref: /_reference_/.test(k),
   }
 }
 
@@ -44,8 +47,11 @@ export function estimateVideo(skus, req) {
     && (s.audio === null || s.audio === !!r.sound)
     && (!s.input || s.input === r.input)
     && (!s.creativity || s.creativity === r.creativity)
+    // (its quality as asked, else high: the dearer, its default unsaid)
+    && (!s.quality || s.quality === (r.options?.quality ?? 'high'))
+    && (!s.ref || (r.refs ?? 0) > 0)
   // a price that names the sound wins: a per-resolution price without it would drop the sound's surcharge
-  const score = s => (s.audio !== null ? 10 : 0) + [s.res, s.input, s.creativity].filter(x => x !== null).length
+  const score = s => (s.audio !== null ? 10 : 0) + [s.res, s.input, s.creativity, s.quality].filter(x => x !== null).length + (s.ref ? 1 : 0)
   const best = r => all.filter(s => ['second', 'token', 'mp_second'].includes(s.unit) && fits(s, r)).sort((a, b) => score(b) - score(a))[0]
   // a video sent to a token-priced model (Seedance) is billed apart at its with-video price, the output at the plain one
   const sent = req.input === 'video' ? all.find(s => s.unit === 'token' && s.input === 'video' && fits(s)) : null
@@ -78,6 +84,9 @@ export function estimateVideo(skus, req) {
   // more than listed, as billed (Wan 3.0 at 480p: $0.2125 for 2 s with or without sound, twice, 2026-10-31)
   const ratio = all.find(s => s.unit === 'ratio' && fits(s))
   if (ratio) [amount, detail] = [amount * ratio.rate, `${detail}, × ${ratio.rate} as billed`]
+  // a video sent, billed by its seconds at its resolution's input price
+  const input = req.input === 'video' ? all.find(s => s.unit === 'input_second' && fits(s)) : null
+  if (input) [amount, detail] = [amount + input.rate * (req.source_duration || duration), `${detail} + the video sent, ${req.source_duration || duration} s × $${input.rate}/s`]
   const perImage = all.find(s => s.unit === 'per_image' && fits(s))
   if (perImage && req.images) amount += perImage.rate * req.images
   const min = all.find(s => s.unit === 'minimum')
@@ -88,15 +97,16 @@ export function estimateVideo(skus, req) {
 // tokens an image output counts, for token-priced image models
 // ponytail: published averages (Gemini 1,120 tokens up to 2K and 2,000 at 4K; GPT Image by quality, square, half as
 // many again otherwise: 400 at 3:2, measured on 2026-10-31), 1,300 elsewhere
-function imageTokens(model, resolution, quality, ratio) {
+export function imageTokens(model, resolution, quality, ratio) {
   // GPT Image 2.5 low: 196 square (its two bills to 0.3 %, 2026-10-31)
   if (model.startsWith('openai/')) return ({ low: model.includes('gpt-image-2.5') ? 196 : 272, medium: 1056 }[quality] ?? 4160) * (ratio && ratio !== '1:1' ? 1.5 : 1)
-  if (model.startsWith('google/')) return String(resolution).toUpperCase() === '4K' ? 2000 : 1120
+  // (8K: four times 4K's area, its count not published: Nano Banana 3, 2026-12)
+  if (model.startsWith('google/')) return { '4K': 2000, '8K': 8000 }[String(resolution).toUpperCase()] ?? 1120
   return 1300
 }
 // tokens an input image counts: OpenAI's 32 px patches, 1,536 at most (1536×1024 1,536 and 1024×1024 1,024 on GPT
 // Image 1 Mini, to the cent, 2026-10-31); 1,000 elsewhere
-function inputTokens(model, [w, h] = []) {
+export function inputTokens(model, [w, h] = []) {
   if (!model.startsWith('openai/') || !w || !h) return 1000
   return Math.min(1536, Math.ceil(w / 32) * Math.ceil(h / 32))
 }

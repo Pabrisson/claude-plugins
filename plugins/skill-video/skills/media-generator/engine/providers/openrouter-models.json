@@ -1,6 +1,6 @@
 {
   "about": "OpenRouter's image, video and speech models as media-generator offers them. Kept by hand: add, remove or fix a model here. The models OpenRouter's catalog has and this list lacks are added by providers/openrouter.js (read at each start of the dashboard's server and once a day, cached in ~/.cache/media-generator/openrouter-catalog.json), this list wins for the models it has. Resolutions low to high, ratios tall to wide, durations in seconds; null means the model sets it itself. role: image create (words only), both (words and optional images), edit (needs an image); video generate, edit, upscale, avatar. references: the reference images it takes (a video model's apart from its frames, from the providers' docs on 2026-10-30; null when unknown). min_pixels: the smallest video it takes as a source, in pixels (null when unknown); a smaller one is scaled up before it goes. Aleph 2's minimum is 140 c, not the 56 c OpenRouter lists: 2 s and 4 s edits were both billed $1.40 on 2026-10-30. pricing: OpenRouter's own lines, for the estimates",
-  "updated": "2026-10-30",
+  "updated": "2026-12-12",
   "image": [
     {
       "id": "black-forest-labs/flux-3-image",
@@ -29,7 +29,7 @@
       "references": 10,
       "quality": null,
       "background": null,
-      "seed": false,
+      "seed": true,
       "options": [{"key":"output_format","values":["jpeg","png"],"default":"jpeg"}],
       "pricing": [
         [{"billable":"output_image","unit":"image","cost_usd":0.008,"variant":"768"},{"billable":"output_image","unit":"image","cost_usd":0.009,"variant":"1k"},{"billable":"output_image","unit":"image","cost_usd":0.011,"variant":"1.5k"},{"billable":"output_image","unit":"image","cost_usd":0.014,"variant":"2k"},{"billable":"output_image","unit":"image","cost_usd":0.036,"variant":"4k"}]
@@ -59,13 +59,14 @@
       "role": "both",
       "resolutions": null,
       "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","auto"],
-      "max_images": 1,
+      "max_images": 10,
       "references": 4,
       "quality": null,
       "background": null,
       "seed": true,
-      "options": [{"key":"output_format","values":["png","jpeg"],"default":"png"}],
+      "options": [{"key":"output_format","values":["png","jpeg"],"default":"png"},"output_compression"],
       "pricing": [
+        [{"billable":"output_image","unit":"image","cost_usd":0.014},{"billable":"output_image","unit":"megapixel","cost_usd":0.001},{"billable":"input_image","unit":"image","cost_usd":0.001}],
         [{"billable":"output_image","unit":"megapixel","cost_usd":0.014}]
       ]
     },
@@ -92,7 +93,7 @@
       "name": "FLUX.2 Pro",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","auto"],
+      "aspect_ratios": ["9:16","2:3","3:4","4:5","1:1","4:3","3:2","16:9","21:9","auto"],
       "max_images": 1,
       "references": 8,
       "quality": null,
@@ -124,13 +125,14 @@
       "lab": "ByteDance Seed",
       "name": "Seedream 5.0 Flash",
       "role": "both",
-      "resolutions": ["1K","2K"],
+      "resolutions": ["1K","1.5K","2K"],
       "aspect_ratios": ["9:21","9:20","9:19.5","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","19.5:9","20:9","21:9","auto"],
       "max_images": 1,
       "references": 14,
       "quality": null,
-      "background": null,
-      "seed": true,
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "options": [{"key":"output_format","values":["png","jpeg"],"default":"png"}],
       "pricing": [
         [{"billable":"output_image","unit":"image","cost_usd":0.018},{"billable":"input_image","unit":"image","cost_usd":0}]
       ]
@@ -147,6 +149,7 @@
       "quality": null,
       "background": null,
       "seed": true,
+      "options": [{"key":"output_format","values":["png","jpeg"],"default":"png"}],
       "pricing": [
         [{"billable":"output_image","unit":"image","cost_usd":0.035},{"billable":"input_image","unit":"image","cost_usd":0}]
       ]
@@ -156,13 +159,14 @@
       "lab": "ByteDance Seed",
       "name": "Seedream 5.0 Pro",
       "role": "both",
-      "resolutions": ["1K","2K"],
+      "resolutions": ["1K","1.5K","2K"],
       "aspect_ratios": ["9:21","9:20","9:19.5","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","19.5:9","20:9","21:9","auto"],
       "max_images": 1,
       "references": 14,
       "quality": null,
-      "background": null,
+      "background": ["auto","transparent","opaque"],
       "seed": true,
+      "options": [{"key":"output_format","values":["png","jpeg"],"default":"png"}],
       "pricing": [
         [{"billable":"output_image","unit":"image","cost_usd":0.045},{"billable":"output_image","unit":"image","cost_usd":0.09,"variant":"high_resolution"},{"billable":"input_image","unit":"image","cost_usd":0.003}]
       ]
@@ -212,7 +216,6 @@
       "background": null,
       "seed": false,
       "pricing": [
-        [{"billable":"output_image","unit":"token","cost_usd":0.000066}],
         [{"billable":"output_image","unit":"token","cost_usd":0.00006}],
         [{"billable":"output_image","unit":"token","cost_usd":0.00006}]
       ]
@@ -247,6 +250,7 @@
       "background": null,
       "seed": false,
       "pricing": [
+        [{"billable":"output_image","unit":"token","cost_usd":0.00003}],
         [{"billable":"output_image","unit":"token","cost_usd":0.00003}]
       ]
     },
@@ -306,7 +310,7 @@
       "name": "Krea 2 Large",
       "role": "both",
       "resolutions": ["1K"],
-      "aspect_ratios": ["9:16","2:3","4:5","1:1","4:3","3:2","16:9"],
+      "aspect_ratios": ["9:16","2:3","3:4","4:5","1:1","4:3","3:2","16:9","2.35:1"],
       "max_images": 1,
       "references": 1,
       "quality": null,
@@ -322,7 +326,7 @@
       "name": "Krea 2 Medium",
       "role": "both",
       "resolutions": ["1K"],
-      "aspect_ratios": ["9:16","2:3","4:5","1:1","4:3","3:2","16:9"],
+      "aspect_ratios": ["9:16","2:3","3:4","4:5","1:1","4:3","3:2","16:9","2.35:1"],
       "max_images": 1,
       "references": 1,
       "quality": null,
@@ -338,7 +342,7 @@
       "name": "Krea 2 Medium Turbo",
       "role": "both",
       "resolutions": ["1K"],
-      "aspect_ratios": ["9:16","2:3","4:5","1:1","4:3","3:2","16:9"],
+      "aspect_ratios": ["9:16","2:3","3:4","4:5","1:1","4:3","3:2","16:9","2.35:1"],
       "max_images": 1,
       "references": 1,
       "quality": null,
@@ -346,38 +350,6 @@
       "seed": true,
       "pricing": [
         [{"billable":"output_image","unit":"image","cost_usd":0.015},{"billable":"output_image","unit":"image","cost_usd":0.0175,"variant":"style_references"},{"billable":"output_image","unit":"image","cost_usd":0.02,"variant":"moodboards"}]
-      ]
-    },
-    {
-      "id": "microsoft/mai-image-2.5",
-      "lab": "Microsoft AI",
-      "name": "MAI-Image-2.5",
-      "role": "both",
-      "resolutions": null,
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","auto"],
-      "max_images": 1,
-      "references": 1,
-      "quality": null,
-      "background": null,
-      "seed": false,
-      "pricing": [
-        [{"billable":"input_text","unit":"token","cost_usd":0.000005},{"billable":"input_image","unit":"token","cost_usd":0.000008},{"billable":"output_image","unit":"token","cost_usd":0.000047}]
-      ]
-    },
-    {
-      "id": "microsoft/mai-image-2.5-pro",
-      "lab": "Microsoft AI",
-      "name": "MAI-Image-2.5 Pro",
-      "role": "both",
-      "resolutions": null,
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","auto"],
-      "max_images": 1,
-      "references": 1,
-      "quality": null,
-      "background": null,
-      "seed": false,
-      "pricing": [
-        [{"billable":"input_text","unit":"token","cost_usd":0.000005},{"billable":"input_image","unit":"token","cost_usd":0.000008},{"billable":"output_image","unit":"token","cost_usd":0.000108}]
       ]
     },
     {
@@ -413,52 +385,18 @@
       ]
     },
     {
-      "id": "openai/gpt-image-1",
-      "lab": "OpenAI",
-      "name": "GPT Image 1",
-      "role": "both",
-      "resolutions": null,
-      "aspect_ratios": ["2:3","1:1","3:2","auto"],
-      "max_images": 10,
-      "references": 16,
-      "quality": ["auto","low","medium","high"],
-      "background": ["auto","transparent","opaque"],
-      "seed": false,
-      "options": ["output_compression"],
-      "pricing": [
-        [{"billable":"input_image","unit":"token","cost_usd":0.00001},{"billable":"input_text","unit":"token","cost_usd":0.000005},{"billable":"output_image","unit":"token","cost_usd":0.00004}]
-      ]
-    },
-    {
-      "id": "openai/gpt-image-1-mini",
-      "lab": "OpenAI",
-      "name": "GPT Image 1 Mini",
-      "role": "both",
-      "resolutions": null,
-      "aspect_ratios": ["2:3","1:1","3:2","auto"],
-      "max_images": 10,
-      "references": 16,
-      "quality": ["auto","low","medium","high"],
-      "background": ["auto","transparent","opaque"],
-      "seed": false,
-      "options": ["output_compression"],
-      "pricing": [
-        [{"billable":"input_image","unit":"token","cost_usd":0.0000025},{"billable":"input_text","unit":"token","cost_usd":0.000002},{"billable":"output_image","unit":"token","cost_usd":0.000008}]
-      ]
-    },
-    {
       "id": "openai/gpt-image-2",
       "lab": "OpenAI",
       "name": "GPT Image 2",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","auto"],
+      "aspect_ratios": ["1:3","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","3:1","auto"],
       "max_images": 10,
       "references": 16,
       "quality": ["auto","low","medium","high"],
       "background": ["auto","opaque"],
       "seed": false,
-      "options": ["output_compression"],
+      "options": ["output_compression",{"key":"output_format","values":["png","jpeg","webp"],"default":"png"}],
       "pricing": [
         [{"billable":"input_image","unit":"token","cost_usd":0.000008},{"billable":"input_text","unit":"token","cost_usd":0.000005},{"billable":"output_image","unit":"token","cost_usd":0.00003}]
       ]
@@ -469,13 +407,13 @@
       "name": "GPT Image 2.5 Flare",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","auto"],
+      "aspect_ratios": ["1:3","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","3:1","auto"],
       "max_images": 10,
       "references": 16,
       "quality": ["auto","low","medium","high","xhigh","max"],
       "background": ["auto","transparent","opaque"],
       "seed": false,
-      "options": ["output_compression"],
+      "options": ["output_compression",{"key":"output_format","values":["png","jpeg","webp"],"default":"png"}],
       "pricing": [
         [{"billable":"input_image","unit":"token","cost_usd":0.000008},{"billable":"input_text","unit":"token","cost_usd":0.000005},{"billable":"output_image","unit":"token","cost_usd":0.00003}]
       ]
@@ -486,49 +424,15 @@
       "name": "GPT Image 2.5 Sunburst",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","auto"],
+      "aspect_ratios": ["1:3","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","3:1","auto"],
       "max_images": 10,
       "references": 16,
       "quality": ["auto","low","medium","high","xhigh","max"],
       "background": ["auto","transparent","opaque"],
       "seed": false,
-      "options": ["output_compression"],
+      "options": ["output_compression",{"key":"output_format","values":["png","jpeg","webp"],"default":"png"}],
       "pricing": [
         [{"billable":"input_image","unit":"token","cost_usd":0.000008},{"billable":"input_text","unit":"token","cost_usd":0.000005},{"billable":"output_image","unit":"token","cost_usd":0.00003}]
-      ]
-    },
-    {
-      "id": "openai/gpt-5-image",
-      "lab": "OpenAI",
-      "name": "GPT-5 Image",
-      "role": "both",
-      "resolutions": null,
-      "aspect_ratios": ["2:3","1:1","3:2","auto"],
-      "max_images": 10,
-      "references": 16,
-      "quality": ["auto","low","medium","high"],
-      "background": ["auto","transparent","opaque"],
-      "seed": false,
-      "options": ["output_compression"],
-      "pricing": [
-        [{"billable":"input_image","unit":"token","cost_usd":0.00001},{"billable":"output_image","unit":"token","cost_usd":0.00004}]
-      ]
-    },
-    {
-      "id": "openai/gpt-5-image-mini",
-      "lab": "OpenAI",
-      "name": "GPT-5 Image Mini",
-      "role": "both",
-      "resolutions": null,
-      "aspect_ratios": ["2:3","1:1","3:2","auto"],
-      "max_images": 10,
-      "references": 16,
-      "quality": ["auto","low","medium","high"],
-      "background": ["auto","transparent","opaque"],
-      "seed": false,
-      "options": ["output_compression"],
-      "pricing": [
-        [{"billable":"input_image","unit":"token","cost_usd":0.0000025},{"billable":"output_image","unit":"token","cost_usd":0.000008}]
       ]
     },
     {
@@ -537,13 +441,13 @@
       "name": "GPT-5.4 Image 2",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","auto"],
+      "aspect_ratios": ["9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","21:9","auto"],
       "max_images": 10,
       "references": 16,
       "quality": ["auto","low","medium","high"],
       "background": ["auto","opaque"],
       "seed": false,
-      "options": ["output_compression"],
+      "options": ["output_compression",{"key":"output_format","values":["png","jpeg","webp"],"default":"png"}],
       "pricing": [
         [{"billable":"input_image","unit":"token","cost_usd":0.000008},{"billable":"output_image","unit":"token","cost_usd":0.00003}]
       ]
@@ -554,9 +458,9 @@
       "name": "Qwen Image 2.1 Pro",
       "role": "both",
       "resolutions": ["1K","2K"],
-      "aspect_ratios": ["1:4","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","4:1"],
+      "aspect_ratios": ["1:4","9:21","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","4:1"],
       "max_images": 6,
-      "references": 4,
+      "references": 10,
       "quality": null,
       "background": null,
       "seed": true,
@@ -570,9 +474,9 @@
       "name": "Qwen Image 2.1 Turbo",
       "role": "both",
       "resolutions": ["1K","2K"],
-      "aspect_ratios": ["1:4","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","4:1"],
+      "aspect_ratios": ["1:4","9:21","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","4:1"],
       "max_images": 6,
-      "references": 4,
+      "references": 10,
       "quality": null,
       "background": null,
       "seed": true,
@@ -618,7 +522,7 @@
       "name": "Recraft V3",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -634,7 +538,7 @@
       "name": "Recraft V4",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -650,7 +554,7 @@
       "name": "Recraft V4 Pro",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -666,7 +570,7 @@
       "name": "Recraft V4 Pro Vector",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -746,7 +650,7 @@
       "name": "Recraft V4 Vector",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -762,7 +666,7 @@
       "name": "Recraft V4.1",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -778,7 +682,7 @@
       "name": "Recraft V4.1 Flash",
       "role": "create",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 0,
       "quality": null,
@@ -794,7 +698,7 @@
       "name": "Recraft V4.1 Pro",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -810,7 +714,7 @@
       "name": "Recraft V4.1 Pro Vector",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -826,7 +730,7 @@
       "name": "Recraft V4.1 Utility",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -842,7 +746,7 @@
       "name": "Recraft V4.1 Utility Pro",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -858,7 +762,7 @@
       "name": "Recraft V4.1 Vector",
       "role": "both",
       "resolutions": null,
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","auto"],
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
       "max_images": 6,
       "references": 1,
       "quality": null,
@@ -956,30 +860,14 @@
       "name": "Grok Imagine Image 2.0",
       "role": "both",
       "resolutions": ["1K","2K"],
-      "aspect_ratios": ["9:20","9:19.5","1:2","9:16","2:3","3:4","1:1","4:3","3:2","16:9","2:1","19.5:9","20:9","auto"],
-      "max_images": 1,
-      "references": 3,
-      "quality": ["low","medium"],
+      "aspect_ratios": ["9:20","9:19.5","1:2","9:16","2:3","3:4","1:1","4:3","3:2","16:9","2:1","19.5:9","20:9","21:9","5:2","auto"],
+      "max_images": 10,
+      "references": 5,
+      "quality": ["low","medium","auto"],
       "background": null,
       "seed": false,
       "pricing": [
         [{"billable":"input_image","unit":"image","cost_usd":0.01},{"billable":"output_image","unit":"image","cost_usd":0.04,"variant":"low_1k"},{"billable":"output_image","unit":"image","cost_usd":0.06,"variant":"low_2k"},{"billable":"output_image","unit":"image","cost_usd":0.06,"variant":"medium_1k"},{"billable":"output_image","unit":"image","cost_usd":0.08,"variant":"medium_2k"}]
-      ]
-    },
-    {
-      "id": "x-ai/grok-imagine-image-quality",
-      "lab": "SpaceXAI",
-      "name": "Grok Imagine Image Quality",
-      "role": "both",
-      "resolutions": ["1K","2K"],
-      "aspect_ratios": ["9:20","9:19.5","1:2","9:16","2:3","3:4","1:1","4:3","3:2","16:9","2:1","19.5:9","20:9","auto"],
-      "max_images": 1,
-      "references": 3,
-      "quality": null,
-      "background": null,
-      "seed": false,
-      "pricing": [
-        [{"billable":"input_image","unit":"image","cost_usd":0.01},{"billable":"output_image","unit":"image","cost_usd":0.05,"variant":"1k"},{"billable":"output_image","unit":"image","cost_usd":0.07,"variant":"2k"}]
       ]
     },
     {
@@ -993,9 +881,225 @@
       "references": 20,
       "quality": null,
       "background": null,
-      "seed": true,
+      "seed": false,
       "pricing": [
         [{"billable":"output_image","unit":"token","cost_usd":0.0000016}]
+      ]
+    },
+    {
+      "id": "google/gemini-nano-banana-3",
+      "lab": "Google",
+      "name": "Nano Banana 3",
+      "role": "both",
+      "resolutions": ["1K","2K","4K","8K"],
+      "aspect_ratios": ["1:8","1:4","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","21:9","4:1","8:1"],
+      "max_images": 1,
+      "references": 14,
+      "quality": null,
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "pricing": [
+        [{"billable":"output_image","unit":"token","cost_usd":0.00003}],
+        [{"billable":"output_image","unit":"token","cost_usd":0.00003}]
+      ]
+    },
+    {
+      "id": "recraft/recraft-v2",
+      "lab": "Recraft",
+      "name": "Recraft V2",
+      "role": "create",
+      "resolutions": null,
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
+      "max_images": 6,
+      "references": 0,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "pricing": [
+        [{"billable":"output_image","unit":"image","cost_usd":0.022}]
+      ]
+    },
+    {
+      "id": "black-forest-labs/flux-3-1-image",
+      "lab": "Black Forest Labs",
+      "name": "FLUX 3.1 Image",
+      "role": "both",
+      "resolutions": ["1K","1.5K","2K","2.5K","3.5K","4K"],
+      "aspect_ratios": ["9:21","1:2","9:16","2:3","5:7","3:4","4:5","1:1","5:4","4:3","7:5","3:2","16:9","2:1","21:9","auto"],
+      "max_images": 1,
+      "references": 10,
+      "quality": ["low","high"],
+      "background": null,
+      "seed": false,
+      "options": [{"key":"output_format","values":["jpeg","png"],"default":"jpeg"}],
+      "pricing": [
+        [{"billable":"output_image","unit":"image","cost_usd":0.0075,"variant":"low_1k"},{"billable":"output_image","unit":"image","cost_usd":0.012,"variant":"low_1.5k"},{"billable":"output_image","unit":"image","cost_usd":0.02,"variant":"low_2k"},{"billable":"output_image","unit":"image","cost_usd":0.033,"variant":"low_2.5k"},{"billable":"output_image","unit":"image","cost_usd":0.0445,"variant":"low_3.5k"},{"billable":"output_image","unit":"image","cost_usd":0.055,"variant":"low_4k"},{"billable":"output_image","unit":"image","cost_usd":0.015,"variant":"high_1k"},{"billable":"output_image","unit":"image","cost_usd":0.021,"variant":"high_1.5k"},{"billable":"output_image","unit":"image","cost_usd":0.03,"variant":"high_2k"},{"billable":"output_image","unit":"image","cost_usd":0.065,"variant":"high_2.5k"},{"billable":"output_image","unit":"image","cost_usd":0.1015,"variant":"high_3.5k"},{"billable":"output_image","unit":"image","cost_usd":0.14,"variant":"high_4k"}]
+      ]
+    },
+    {
+      "id": "microsoft/mai-image-2.7-flash",
+      "lab": "Microsoft AI",
+      "name": "MAI-Image-2.7 Flash",
+      "role": "both",
+      "resolutions": null,
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","auto"],
+      "max_images": 1,
+      "references": 5,
+      "quality": null,
+      "background": ["opaque","transparent"],
+      "seed": false,
+      "pricing": [
+        [{"billable":"input_text","unit":"token","cost_usd":0.00000175},{"billable":"input_image","unit":"token","cost_usd":0.0000025},{"billable":"output_image","unit":"token","cost_usd":0.00001}]
+      ]
+    },
+    {
+      "id": "microsoft/mai-image-2.7",
+      "lab": "Microsoft AI",
+      "name": "MAI-Image-2.7",
+      "role": "both",
+      "resolutions": null,
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","auto"],
+      "max_images": 1,
+      "references": 5,
+      "quality": null,
+      "background": ["opaque","transparent"],
+      "seed": false,
+      "pricing": [
+        [{"billable":"input_text","unit":"token","cost_usd":0.000005},{"billable":"input_image","unit":"token","cost_usd":0.000008},{"billable":"output_image","unit":"token","cost_usd":0.000034}]
+      ]
+    },
+    {
+      "id": "recraft/recraft-v4.1-flash-v2",
+      "lab": "Recraft",
+      "name": "Recraft V4.1 Flash V2",
+      "role": "create",
+      "resolutions": null,
+      "aspect_ratios": ["1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","auto"],
+      "max_images": 6,
+      "references": 0,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "pricing": [
+        [{"billable":"output_image","unit":"image","cost_usd":0.007}]
+      ]
+    },
+    {
+      "id": "tencent/hy-world-2.1-panorama",
+      "lab": "Tencent",
+      "name": "HY-World 2.1 Panorama",
+      "role": "create",
+      "resolutions": null,
+      "aspect_ratios": null,
+      "max_images": 1,
+      "references": 0,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "pricing": [
+        [{"billable":"output_image","unit":"token","cost_usd":0.0000016}]
+      ]
+    },
+    {
+      "id": "bytedance-seed/seedream-5-5",
+      "lab": "ByteDance Seed",
+      "name": "Seedream 5.5",
+      "role": "both",
+      "resolutions": ["1K","1.5K","2K"],
+      "aspect_ratios": ["9:21","9:20","9:19.5","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","19.5:9","20:9","21:9","auto"],
+      "max_images": 1,
+      "references": 10,
+      "quality": null,
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "options": [{"key":"output_format","values":["png","jpeg"],"default":"png"}],
+      "pricing": [
+        [{"billable":"output_image","unit":"image","cost_usd":0.02},{"billable":"output_image","unit":"image","cost_usd":0.035,"variant":"high_resolution"},{"billable":"input_image","unit":"image","cost_usd":0.008}]
+      ]
+    },
+    {
+      "id": "minimax/minimax-h3-image-highspeed",
+      "lab": "MiniMax",
+      "name": "MiniMax H3 Image Highspeed",
+      "role": "both",
+      "resolutions": ["1K","2K","4K"],
+      "aspect_ratios": ["1:3","9:21","9:20","9:19.5","1:2","9:16","2:3","5:7","3:4","4:5","1:1","5:4","4:3","7:5","3:2","16:9","2:1","19.5:9","20:9","21:9","2.35:1","5:2","3:1","auto"],
+      "max_images": 10,
+      "references": 16,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "options": [{"key":"output_format","values":["jpeg","png","webp"],"default":"jpeg"}],
+      "pricing": [
+        [{"billable":"input_text","unit":"token","cost_usd":0.0000023},{"billable":"input_image","unit":"token","cost_usd":0.000003},{"billable":"output_image","unit":"token","cost_usd":0.0000076}]
+      ]
+    },
+    {
+      "id": "minimax/minimax-h3-image",
+      "lab": "MiniMax",
+      "name": "MiniMax H3 Image",
+      "role": "both",
+      "resolutions": ["1K","2K","4K"],
+      "aspect_ratios": ["1:3","9:21","9:20","9:19.5","1:2","9:16","2:3","5:7","3:4","4:5","1:1","5:4","4:3","7:5","3:2","16:9","2:1","19.5:9","20:9","21:9","2.35:1","5:2","3:1","auto"],
+      "max_images": 10,
+      "references": 16,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "options": [{"key":"output_format","values":["jpeg","png","webp"],"default":"jpeg"}],
+      "pricing": [
+        [{"billable":"input_text","unit":"token","cost_usd":0.0000023},{"billable":"input_image","unit":"token","cost_usd":0.0000015},{"billable":"output_image","unit":"token","cost_usd":0.0000038}]
+      ]
+    },
+    {
+      "id": "openai/gpt-image-2.6-sunburst",
+      "lab": "OpenAI",
+      "name": "GPT Image 2.6 Sunburst",
+      "role": "both",
+      "resolutions": null,
+      "aspect_ratios": ["1:3","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","3:1","auto"],
+      "max_images": 10,
+      "references": 16,
+      "quality": ["auto","low","medium","high","xhigh","max"],
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "options": [{"key":"output_format","values":["png","jpeg","webp"],"default":"png"},"output_compression"],
+      "pricing": [
+        [{"billable":"input_image","unit":"token","cost_usd":0.000008},{"billable":"input_text","unit":"token","cost_usd":0.000005},{"billable":"output_image","unit":"token","cost_usd":0.00003}]
+      ]
+    },
+    {
+      "id": "openai/gpt-image-2.6-flare",
+      "lab": "OpenAI",
+      "name": "GPT Image 2.6 Flare",
+      "role": "both",
+      "resolutions": null,
+      "aspect_ratios": ["1:3","1:2","9:16","2:3","3:4","4:5","1:1","5:4","4:3","3:2","16:9","2:1","21:9","3:1","auto"],
+      "max_images": 10,
+      "references": 16,
+      "quality": ["auto","low","medium","high","xhigh","max"],
+      "background": ["auto","transparent","opaque"],
+      "seed": false,
+      "options": [{"key":"output_format","values":["png","jpeg","webp"],"default":"png"},"output_compression"],
+      "pricing": [
+        [{"billable":"input_image","unit":"token","cost_usd":0.000008},{"billable":"input_text","unit":"token","cost_usd":0.000005},{"billable":"output_image","unit":"token","cost_usd":0.00003}]
+      ]
+    },
+    {
+      "id": "meta/muse-image",
+      "lab": "Meta",
+      "name": "Muse Image",
+      "role": "both",
+      "resolutions": null,
+      "aspect_ratios": ["1:8","1:4","1:3","9:21","9:20","9:19.5","1:2","9:16","2:3","5:7","3:4","4:5","1:1","5:4","4:3","7:5","3:2","16:9","2:1","19.5:9","20:9","21:9","2.35:1","5:2","3:1","4:1","8:1"],
+      "max_images": 10,
+      "references": 10,
+      "quality": null,
+      "background": null,
+      "seed": false,
+      "options": [{"key":"output_format","values":["png","jpeg","webp"],"default":"png"}],
+      "pricing": [
+        [{"billable":"output_image","unit":"image","cost_usd":0.01}]
       ]
     }
   ],
@@ -1010,7 +1114,7 @@
       "durations": [3,4,5,6,7,8,9,10,11,12,13,14,15],
       "frames": ["first_frame"],
       "references": 9,
-      "sound": false,
+      "sound": true,
       "seed": true,
       "upscale": null,
       "min_pixels": null,
@@ -1026,49 +1130,11 @@
       "durations": [3,4,5,6,7,8,9,10,11,12,13,14,15],
       "frames": ["first_frame"],
       "references": 9,
-      "sound": false,
+      "sound": true,
       "seed": true,
       "upscale": null,
       "min_pixels": null,
       "pricing": {"duration_seconds_720p":0.0988,"duration_seconds_1080p":0.1278}
-    },
-    {
-      "id": "alibaba/wan-2.6",
-      "lab": "Alibaba",
-      "name": "Wan 2.6",
-      "role": "generate",
-      "resolutions": ["720p","1080p"],
-      "aspect_ratios": ["9:16","16:9"],
-      "durations": [5,10],
-      "frames": ["first_frame"],
-      "references": null,
-      "sound": true,
-      "seed": true,
-      "upscale": null,
-      "min_pixels": null,
-      "slug": "atlas-cloud",
-      "options": ["negative_prompt","enable_prompt_expansion","shot_type"],
-      "skip": {"audio":"a sound for the video to follow: an audio reference in the shared inputs"},
-      "pricing": {"text_to_video_duration_seconds_480p":0.04,"text_to_video_duration_seconds_720p":0.08,"image_to_video_duration_seconds_720p":0.1,"text_to_video_duration_seconds_1080p":0.12,"image_to_video_duration_seconds_1080p":0.15}
-    },
-    {
-      "id": "alibaba/wan-2.7",
-      "lab": "Alibaba",
-      "name": "Wan 2.7",
-      "role": "generate",
-      "resolutions": ["720p","1080p"],
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
-      "durations": [2,3,4,5,6,7,8,9,10],
-      "frames": ["first_frame","last_frame"],
-      "references": 5,
-      "sound": true,
-      "seed": true,
-      "upscale": null,
-      "min_pixels": null,
-      "slug": "atlas-cloud",
-      "audio_param": "audio",
-      "options": ["negative_prompt","prompt_extend"],
-      "pricing": {"duration_seconds":0.1,"measured_minimum_seconds":5}
     },
     {
       "id": "alibaba/wan-3.0",
@@ -1076,7 +1142,7 @@
       "name": "Wan 3.0",
       "role": "generate",
       "resolutions": ["480p","720p","1080p"],
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
       "durations": [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],
       "frames": ["first_frame","last_frame"],
       "references": 10,
@@ -1092,7 +1158,7 @@
       "name": "Wan 3.0 Prime",
       "role": "generate",
       "resolutions": ["480p","720p","1080p"],
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
       "durations": [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],
       "frames": ["first_frame","last_frame"],
       "references": 10,
@@ -1108,7 +1174,7 @@
       "name": "FLUX 3 Video",
       "role": "generate",
       "resolutions": ["720p","1080p","2K","4K"],
-      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
+      "aspect_ratios": ["9:21","9:16","3:4","1:1","4:3","16:9","2:1","21:9"],
       "durations": [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
       "frames": ["first_frame","last_frame"],
       "references": 10,
@@ -1134,6 +1200,7 @@
       "seed": false,
       "upscale": null,
       "min_pixels": null,
+      "tasks": ["edit"],
       "slug": "black-forest-labs",
       "options": ["safety_tolerance"],
       "pricing": {"cents_per_second_output":3}
@@ -1155,23 +1222,6 @@
       "slug": "black-forest-labs",
       "options": ["safety_tolerance"],
       "pricing": {"cents_per_megapixel_second_precise":3.5,"cents_per_megapixel_second_creative":5}
-    },
-    {
-      "id": "bytedance/seedance-1-5-pro",
-      "lab": "ByteDance",
-      "name": "Seedance 1.5 Pro",
-      "role": "generate",
-      "resolutions": ["480p","720p","1080p"],
-      "aspect_ratios": ["9:21","9:16","3:4","1:1","4:3","16:9","21:9"],
-      "durations": [4,5,6,7,8,9,10,11,12],
-      "frames": ["first_frame","last_frame"],
-      "references": 0,
-      "sound": true,
-      "seed": true,
-      "upscale": null,
-      "min_pixels": null,
-      "slug": "seed",
-      "pricing": {"video_tokens":0.0000024,"video_tokens_without_audio":0.0000012}
     },
     {
       "id": "bytedance/seedance-2.0",
@@ -1205,7 +1255,7 @@
       "upscale": null,
       "min_pixels": null,
       "slug": "seed",
-      "pricing": {"video_tokens":0.0000042,"video_tokens_without_audio":0.0000042,"video_tokens_with_video_input":0.000002475}
+      "pricing": {"video_tokens":0.0000056,"video_tokens_without_audio":0.0000056,"video_tokens_with_video_input":0.0000033}
     },
     {
       "id": "bytedance/seedance-2.0-mini",
@@ -1230,7 +1280,7 @@
       "lab": "ByteDance",
       "name": "Seedance 2.5",
       "role": "generate",
-      "resolutions": ["480p","720p"],
+      "resolutions": ["480p","720p","1080p"],
       "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
       "durations": [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],
       "frames": ["first_frame","last_frame"],
@@ -1241,7 +1291,7 @@
       "min_pixels": 407696,
       "slug": "seed",
       "options": [{"key":"output_format","values":["mp4","mov"],"default":"mp4"}],
-      "pricing": {"video_tokens":0.0000107,"video_tokens_without_audio":0.0000107,"video_tokens_with_video_input":0.0000064}
+      "pricing": {"video_tokens":0.0000107,"video_tokens_1080p":0.0000117,"video_tokens_without_audio":0.0000107,"video_tokens_with_video_input":0.0000064,"video_tokens_1080p_with_video_input":0.000007}
     },
     {
       "id": "google/veo-3.1",
@@ -1321,72 +1371,18 @@
       "lab": "HeyGen",
       "name": "HeyGen Video",
       "role": "generate",
-      "resolutions": ["480p","768p","2K"],
+      "resolutions": ["480p","768p","1080p","2K"],
       "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
-      "durations": [5,6,7,8,9,10,11,12,13,14,15],
+      "durations": [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],
       "frames": ["first_frame"],
       "references": 9,
-      "sound": false,
+      "sound": true,
       "seed": true,
       "upscale": null,
       "min_pixels": null,
       "slug": "heygen",
       "options": ["prompt_enhancement"],
-      "pricing": {"duration_seconds_2k":0.1,"duration_seconds_480p":0.02,"duration_seconds_768p":0.036,"reference_input_images":0.04,"reference_duration_seconds_2k":0.18,"reference_duration_seconds_480p":0.07,"reference_duration_seconds_768p":0.1}
-    },
-    {
-      "id": "kwaivgi/kling-video-o1",
-      "lab": "Kling",
-      "name": "Video O1",
-      "role": "generate",
-      "resolutions": ["720p"],
-      "aspect_ratios": ["9:16","1:1","16:9"],
-      "durations": [5,10],
-      "frames": ["first_frame","last_frame"],
-      "references": 7,
-      "sound": true,
-      "seed": false,
-      "upscale": null,
-      "min_pixels": null,
-      "slug": "atlas-cloud",
-      "options": ["negative_prompt"],
-      "pricing": {"duration_seconds":0.112}
-    },
-    {
-      "id": "kwaivgi/kling-v3.0-pro",
-      "lab": "Kling",
-      "name": "Video v3.0 Pro",
-      "role": "generate",
-      "resolutions": ["720p"],
-      "aspect_ratios": ["9:16","1:1","16:9"],
-      "durations": [3,4,5,6,7,8,9,10,11,12,13,14,15],
-      "frames": ["first_frame","last_frame"],
-      "references": null,
-      "sound": true,
-      "seed": false,
-      "upscale": null,
-      "min_pixels": null,
-      "slug": "atlas-cloud",
-      "options": ["negative_prompt","cfg_scale"],
-      "pricing": {"duration_seconds":0.112,"duration_seconds_with_audio":0.168,"text_to_video_duration_seconds_480p":0.112,"text_to_video_duration_seconds_720p":0.112,"image_to_video_duration_seconds_720p":0.112,"text_to_video_duration_seconds_1080p":0.112,"image_to_video_duration_seconds_1080p":0.112,"measured_minimum_seconds":5}
-    },
-    {
-      "id": "kwaivgi/kling-v3.0-std",
-      "lab": "Kling",
-      "name": "Video v3.0 Standard",
-      "role": "generate",
-      "resolutions": ["720p"],
-      "aspect_ratios": ["9:16","1:1","16:9"],
-      "durations": [3,4,5,6,7,8,9,10,11,12,13,14,15],
-      "frames": ["first_frame","last_frame"],
-      "references": null,
-      "sound": true,
-      "seed": false,
-      "upscale": null,
-      "min_pixels": null,
-      "slug": "atlas-cloud",
-      "options": ["negative_prompt","cfg_scale"],
-      "pricing": {"duration_seconds":0.084,"duration_seconds_with_audio":0.126,"text_to_video_duration_seconds_480p":0.084,"text_to_video_duration_seconds_720p":0.084,"image_to_video_duration_seconds_720p":0.084,"text_to_video_duration_seconds_1080p":0.084,"image_to_video_duration_seconds_1080p":0.084}
+      "pricing": {"duration_seconds_2k":0.075,"duration_seconds_480p":0.02,"duration_seconds_768p":0.035,"duration_seconds_1080p":0.075,"reference_input_images":0.04,"long_duration_seconds_2k":0.075,"long_duration_seconds_480p":0.02,"long_duration_seconds_768p":0.035,"long_duration_seconds_1080p":0.075,"reference_duration_seconds_2k":0.095,"reference_duration_seconds_480p":0.025,"reference_duration_seconds_768p":0.05,"reference_duration_seconds_1080p":0.08,"long_reference_duration_seconds_2k":0.095,"long_reference_duration_seconds_480p":0.025,"long_reference_duration_seconds_768p":0.05,"long_reference_duration_seconds_1080p":0.08}
     },
     {
       "id": "minimax/hailuo-3",
@@ -1481,14 +1477,15 @@
       "name": "Grok Imagine Video",
       "role": "generate",
       "resolutions": ["480p","720p"],
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9"],
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","5:2"],
       "durations": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
       "frames": ["first_frame"],
       "references": 7,
-      "sound": false,
+      "sound": true,
       "seed": false,
       "upscale": null,
       "min_pixels": null,
+      "tasks": ["generate","edit","extend"],
       "pricing": {"cents_per_image_input":0.2,"cents_per_video_output_second_480p":5,"cents_per_video_output_second_720p":7}
     },
     {
@@ -1497,11 +1494,11 @@
       "name": "Grok Imagine Video 1.5",
       "role": "generate",
       "resolutions": ["480p","720p","1080p"],
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9"],
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","5:2"],
       "durations": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
-      "frames": ["first_frame"],
+      "frames": ["first_frame","last_frame"],
       "references": 14,
-      "sound": false,
+      "sound": true,
       "seed": false,
       "upscale": null,
       "min_pixels": null,
@@ -1513,15 +1510,178 @@
       "name": "Grok Imagine Video 1.5 Lite",
       "role": "generate",
       "resolutions": ["480p","720p","1080p"],
-      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9"],
+      "aspect_ratios": ["9:16","2:3","3:4","1:1","4:3","3:2","16:9","21:9","5:2"],
       "durations": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],
       "frames": ["first_frame"],
       "references": 0,
-      "sound": false,
+      "sound": true,
       "seed": false,
       "upscale": null,
       "min_pixels": null,
       "pricing": {"cents_per_image_input":1,"cents_per_video_output_second_480p":2,"cents_per_video_output_second_720p":3,"cents_per_video_output_second_1080p":14}
+    },
+    {
+      "id": "black-forest-labs/flux-3-1-video",
+      "lab": "Black Forest Labs",
+      "name": "FLUX 3.1 Video",
+      "role": "generate",
+      "resolutions": ["720p","1080p","2K","4K"],
+      "aspect_ratios": ["9:21","9:16","3:4","1:1","4:3","16:9","2:1","21:9"],
+      "durations": [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20],
+      "frames": ["first_frame"],
+      "references": null,
+      "sound": true,
+      "seed": false,
+      "upscale": null,
+      "min_pixels": null,
+      "options": [{"key":"quality","top":true,"label":"Quality","type":"choice","values":[{"value":"low","label":"Low"},{"value":"high","label":"High"}],"default":"high","hint":"low is faster and cheaper"}],
+      "pricing": {"cents_per_second_output_low_2k":26,"cents_per_second_output_low_4k":39,"cents_per_second_output_high_2k":28,"cents_per_second_output_high_4k":41,"cents_per_second_output_low_720p":10,"cents_per_second_output_high_720p":12,"cents_per_second_output_low_1080p":20,"cents_per_second_reference_low_2k":28,"cents_per_second_reference_low_4k":42,"cents_per_second_output_high_1080p":22,"cents_per_second_reference_high_2k":30,"cents_per_second_reference_high_4k":44,"cents_per_second_reference_low_720p":11,"cents_per_second_reference_high_720p":13,"cents_per_second_reference_low_1080p":21,"cents_per_second_reference_high_1080p":23}
+    },
+    {
+      "id": "alibaba/happywan-prime",
+      "lab": "Alibaba",
+      "name": "HappyWan Prime",
+      "role": "generate",
+      "resolutions": ["480p","720p","1080p"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
+      "durations": [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45],
+      "frames": ["first_frame","last_frame"],
+      "references": 50,
+      "sound": true,
+      "seed": true,
+      "upscale": null,
+      "min_pixels": null,
+      "tasks": ["generate","edit","extend"],
+      "slug": "alibaba/us-east-1",
+      "options": [{"key":"reference_task_type","label":"Use of the videos","type":"choice","values":[{"value":"auto","label":"Auto"},{"value":"reference","label":"As references","icon":"layers"},{"value":"edit","label":"Edit it","icon":"brush"},{"value":"extend","label":"Extend it","icon":"arrow-right-to-line"}],"default":"auto","hint":"with a reference video: edit or extend it, or take it as a reference"}],
+      "pricing": {"duration_seconds_480p":0.068,"duration_seconds_720p":0.14,"duration_seconds_1080p":0.28,"input_video_seconds_480p":0.0408,"input_video_seconds_720p":0.084,"input_video_seconds_1080p":0.168}
+    },
+    {
+      "id": "alibaba/happywan",
+      "lab": "Alibaba",
+      "name": "HappyWan",
+      "role": "generate",
+      "resolutions": ["480p","720p","1080p"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
+      "durations": [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45],
+      "frames": ["first_frame","last_frame"],
+      "references": 50,
+      "sound": true,
+      "seed": true,
+      "upscale": null,
+      "min_pixels": null,
+      "tasks": ["generate","edit","extend"],
+      "slug": "alibaba",
+      "options": [{"key":"reference_task_type","label":"Use of the videos","type":"choice","values":[{"value":"auto","label":"Auto"},{"value":"reference","label":"As references","icon":"layers"},{"value":"edit","label":"Edit it","icon":"brush"},{"value":"extend","label":"Extend it","icon":"arrow-right-to-line"}],"default":"auto","hint":"with a reference video: edit or extend it, or take it as a reference"}],
+      "pricing": {"duration_seconds_480p":0.05,"duration_seconds_720p":0.1,"duration_seconds_1080p":0.2,"input_video_seconds_480p":0.05,"input_video_seconds_720p":0.1,"input_video_seconds_1080p":0.2}
+    },
+    {
+      "id": "heygen/heygen-avatar-6-turbo",
+      "lab": "HeyGen",
+      "name": "Avatar 6 Turbo",
+      "role": "avatar",
+      "resolutions": ["1080p","2K"],
+      "aspect_ratios": null,
+      "durations": null,
+      "frames": [],
+      "references": 1,
+      "sound": false,
+      "seed": false,
+      "upscale": null,
+      "min_pixels": null,
+      "slug": "heygen",
+      "skip": {"motion_expressiveness":"its values are not published by OpenRouter or HeyGen's API reference for this model"},
+      "pricing": {"duration_seconds_2k":0.0875,"duration_seconds_1080p":0.05}
+    },
+    {
+      "id": "heygen/heygen-avatar-6",
+      "lab": "HeyGen",
+      "name": "Avatar 6",
+      "role": "avatar",
+      "resolutions": ["1080p","2K"],
+      "aspect_ratios": null,
+      "durations": null,
+      "frames": [],
+      "references": 1,
+      "sound": false,
+      "seed": false,
+      "upscale": null,
+      "min_pixels": null,
+      "slug": "heygen",
+      "skip": {"motion_expressiveness":"its values are not published by OpenRouter or HeyGen's API reference for this model"},
+      "pricing": {"duration_seconds_2k":0.145,"duration_seconds_1080p":0.1}
+    },
+    {
+      "id": "bytedance/seedance-2.5-flash",
+      "lab": "ByteDance",
+      "name": "Seedance 2.5 Flash",
+      "role": "generate",
+      "resolutions": ["480p","720p"],
+      "aspect_ratios": ["9:16","3:4","1:1","4:3","16:9","21:9"],
+      "durations": [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30],
+      "frames": ["first_frame","last_frame"],
+      "references": 10,
+      "sound": true,
+      "seed": true,
+      "upscale": null,
+      "min_pixels": null,
+      "slug": "seed",
+      "options": [{"key":"output_format","values":["mp4","mov"],"default":"mp4"}],
+      "pricing": {"video_tokens":0.000007,"video_tokens_without_audio":0.000007,"video_tokens_with_video_input":0.0000043}
+    },
+    {
+      "id": "google/gemini-omni-1.2-flash",
+      "lab": "Google",
+      "name": "Gemini Omni 1.2 Flash",
+      "role": "generate",
+      "resolutions": ["360p","720p","1080p","4K"],
+      "aspect_ratios": ["9:16","16:9"],
+      "durations": [3,4,5,6,7,8,9,10,11,12,13,14,15],
+      "frames": ["first_frame","last_frame"],
+      "references": 6,
+      "sound": true,
+      "seed": true,
+      "upscale": null,
+      "min_pixels": null,
+      "tasks": ["generate","edit","extend"],
+      "slug": "google-ai-studio",
+      "skip": {"task":"sent by the engine: edit when a video is given"},
+      "pricing": {"duration_seconds_with_audio":0.104256,"duration_seconds_with_audio_4k":0.208512,"duration_seconds_with_audio_360p":0.023172,"duration_seconds_with_audio_720p":0.069504}
+    },
+    {
+      "id": "google/gemini-omni-1.1-flash",
+      "lab": "Google",
+      "name": "Gemini Omni 1.1 Flash",
+      "role": "generate",
+      "resolutions": ["360p","720p","1080p","4K"],
+      "aspect_ratios": ["9:16","16:9"],
+      "durations": [3,4,5,6,7,8,9,10],
+      "frames": ["first_frame","last_frame"],
+      "references": 7,
+      "sound": true,
+      "seed": true,
+      "upscale": null,
+      "min_pixels": null,
+      "tasks": ["generate","edit","extend"],
+      "slug": "google-ai-studio",
+      "skip": {"task":"sent by the engine: edit when a video is given"},
+      "pricing": {"duration_seconds_with_audio":0.104256,"duration_seconds_with_audio_4k":0.208512,"duration_seconds_with_audio_360p":0.023172,"duration_seconds_with_audio_720p":0.069504}
+    },
+    {
+      "id": "tbc/mischief-1",
+      "lab": "TBC",
+      "name": "mischief 1",
+      "role": "generate",
+      "resolutions": ["480p","720p"],
+      "aspect_ratios": ["16:9"],
+      "durations": [3,5],
+      "frames": ["first_frame"],
+      "references": 0,
+      "sound": false,
+      "seed": true,
+      "upscale": null,
+      "min_pixels": null,
+      "pricing": {"cents_per_video_output_second_480p":0.5,"cents_per_video_output_second_720p":1}
     }
   ],
   "speech": [
@@ -1602,7 +1762,7 @@
       "lab": "AssemblyAI",
       "name": "TTS 1",
       "role": "speech",
-      "voices": ["aai-jane","aai-alba","aai-anna","aai-charles","aai-eve","aai-george","aai-jean","aai-mary","aai-michael","aai-paul","aai-vera"],
+      "voices": ["aai-antonioluis","aai-audrey","aai-carrie","aai-constanza","aai-donatien","aai-ernest","aai-ewald","aai-gunther","aai-hailey","aai-jorg","aai-kyla","aai-magdalena","aai-malvina","aai-nancy","aai-oriol","aai-peter","aai-sara","aai-steven","aai-titus","aai-troy"],
       "pricing": {"prompt":0.000015,"completion":0}
     },
     {
@@ -1634,7 +1794,7 @@
       "lab": "Deepgram",
       "name": "Flux TTS",
       "role": "speech",
-      "voices": ["flux-alexis-en","flux-bree-en","flux-brittany-en","flux-brooke-en","flux-bruce-en","flux-cliff-en","flux-cole-en","flux-colin-en","flux-conor-en","flux-donovan-en","flux-drew-en","flux-elise-en","flux-gemma-en","flux-haley-en","flux-hannah-en","flux-heather-en","flux-jack-en","flux-kai-en","flux-kelsey-en","flux-kit-en","flux-maeve-en","flux-marcelo-en","flux-marcus-en","flux-meena-en","flux-meghan-en","flux-miles-en","flux-naveen-en","flux-paige-en","flux-priya-en","flux-rufus-en","flux-sean-en","flux-sharon-en","flux-sienna-en","flux-tanner-en","flux-wade-en","flux-wes-en"],
+      "voices": ["flux-aisha-en","flux-alexis-en","flux-alicia-en","flux-alma-en","flux-ama-en","flux-aruzhan-en","flux-ayana-en","flux-bree-en","flux-brittany-en","flux-brooke-en","flux-bruce-en","flux-bukola-en","flux-claire-en","flux-clark-en","flux-cliff-en","flux-cole-en","flux-colin-en","flux-conor-en","flux-dawit-en","flux-deepak-en","flux-denise-en","flux-dennis-en","flux-devon-en","flux-diane-en","flux-donovan-en","flux-drew-en","flux-drita-en","flux-elijah-en","flux-elise-en","flux-elmarie-en","flux-farah-en","flux-florence-en","flux-gemma-en","flux-gina-en","flux-giorgio-en","flux-gunel-en","flux-hal-en","flux-haley-en","flux-hannah-en","flux-hao-en","flux-harpreet-en","flux-harriet-en","flux-heather-en","flux-hendrik-en","flux-hoa-en","flux-holly-en","flux-ingrid-en","flux-jack-en","flux-jamila-en","flux-jess-en","flux-jiayi-en","flux-jordan-en","flux-kai-en","flux-kamran-en","flux-karim-en","flux-katya-en","flux-kelsey-en","flux-kit-en","flux-klara-en","flux-kofi-en","flux-leon-en","flux-levan-en","flux-lorena-en","flux-lucie-en","flux-madhura-en","flux-maeve-en","flux-manzi-en","flux-marcelo-en","flux-marcus-en","flux-meena-en","flux-meghan-en","flux-mikel-en","flux-miles-en","flux-modou-en","flux-nandini-en","flux-nasreen-en","flux-naveen-en","flux-omar-en","flux-paige-en","flux-pascal-en","flux-priya-en","flux-raffaele-en","flux-rajesh-en","flux-ramon-en","flux-ray-en","flux-reza-en","flux-ricardo-en","flux-rina-en","flux-riya-en","flux-rohan-en","flux-ross-en","flux-roya-en","flux-rufus-en","flux-rukundo-en","flux-russ-en","flux-saima-en","flux-sandip-en","flux-sandy-en","flux-sasha-en","flux-sean-en","flux-selma-en","flux-sergei-en","flux-sharon-en","flux-sienna-en","flux-siya-en","flux-smriti-en","flux-sora-en","flux-steph-en","flux-steve-en","flux-tamara-en","flux-tanner-en","flux-tara-en","flux-tegan-en","flux-tekla-en","flux-thandi-en","flux-tiago-en","flux-tobi-en","flux-vanessa-en","flux-wade-en","flux-warren-en","flux-werner-en","flux-wes-en","flux-yared-en","flux-yue-en","flux-zoe-en","flux-zoran-en","flux-anouk-nl","flux-bram-nl","flux-fleur-nl","flux-irene-nl","flux-luuk-nl","flux-monique-nl","flux-ruben-nl","flux-sanne-nl","flux-yvonne-nl","flux-dirk-nl","flux-lotte-nl","flux-niels-nl","flux-veerle-nl","flux-arnaud-fr","flux-benoit-fr","flux-brigitte-fr","flux-camille-fr","flux-chloe-fr","flux-florian-fr","flux-julien-fr","flux-mathieu-fr","flux-pierre-fr","flux-thierry-fr","flux-veronique-fr","flux-yasmine-fr","flux-benjamin-de","flux-christian-de","flux-janine-de","flux-magdalena-de","flux-moritz-de","flux-nadine-de","flux-rolf-de","flux-sonja-de","flux-sven-de","flux-tobias-de","flux-verena-de","flux-leonie-de","flux-yannick-de","flux-ajay-hi","flux-anjali-hi","flux-arjun-hi","flux-divya-hi","flux-jyoti-hi","flux-nikhil-hi","flux-pallavi-hi","flux-prachi-hi","flux-rahul-hi","flux-rajesh-hi","flux-ritu-hi","flux-shreya-hi","flux-sunita-hi","flux-vikram-hi","flux-angela-it","flux-chiara-it","flux-federico-it","flux-giorgio-it","flux-matteo-it","flux-paola-it","flux-rocco-it","flux-sofia-it","flux-stefano-it","flux-vincenzo-it","flux-vito-it","flux-ayumi-ja","flux-hayato-ja","flux-nozomi-ja","flux-sayaka-ja","flux-bianca-pt","flux-bruno-pt","flux-claudia-pt","flux-leandro-pt","flux-marcia-pt","flux-mariana-pt","flux-marta-pt","flux-mateus-pt","flux-miguel-pt","flux-renato-pt","flux-roberto-pt","flux-rodrigo-pt","flux-artur-pt","flux-benedita-pt","flux-catarina-pt","flux-hugo-pt","flux-pedro-pt","flux-ricardo-pt","flux-andrei-ru","flux-kirill-ru","flux-maxim-ru","flux-mikhail-ru","flux-natalia-ru","flux-nikolai-ru","flux-olga-ru","flux-polina-ru","flux-vladimir-ru","flux-aina-es","flux-alfredo-es","flux-carmen-es","flux-cecilia-es","flux-duvan-es","flux-eduardo-es","flux-ernesto-es","flux-fernanda-es","flux-fiorella-es","flux-gustavo-es","flux-jaime-es","flux-martin-es","flux-mauricio-es","flux-patricia-es","flux-pilar-es","flux-rafael-es","flux-tomas-es","flux-valentina-es","flux-ysabel-es"],
       "pricing": {"prompt":0.000045,"completion":0}
     },
     {
@@ -1643,7 +1803,7 @@
       "name": "Drama 3",
       "role": "speech",
       "voices": null,
-      "pricing": {"prompt":0.000002,"completion":0}
+      "pricing": {"prompt":0.00001,"completion":0}
     },
     {
       "id": "fish-audio/s1",
@@ -1707,14 +1867,14 @@
       "name": "Kokoro 82M",
       "role": "speech",
       "voices": ["af_alloy","af_aoede","af_bella","af_heart","af_jessica","af_kore","af_nicole","af_nova","af_river","af_sarah","af_sky","am_adam","am_echo","am_eric","am_fenrir","am_liam","am_michael","am_onyx","am_puck","am_santa","bf_alice","bf_emma","bf_isabella","bf_lily","bm_daniel","bm_fable","bm_george","bm_lewis","ef_dora","em_alex","em_santa","ff_siwis","hf_alpha","hf_beta","hm_omega","hm_psi","if_sara","im_nicola","jf_alpha","jf_gongitsune","jf_nezumi","jf_tebukuro","jm_kumo","pf_dora","pm_alex","pm_santa","zf_xiaobei","zf_xiaoni","zf_xiaoxiao","zf_xiaoyi","zm_yunjian","zm_yunxi","zm_yunxia","zm_yunyang"],
-      "pricing": {"prompt":6.2e-7,"completion":0}
+      "pricing": {"prompt":9.9e-7,"completion":0}
     },
     {
       "id": "heygen/heygen-voice-1",
       "lab": "HeyGen",
       "name": "HeyGen Voice",
       "role": "speech",
-      "voices": ["nadine","tabitha","bram","gareth","noelle","meredith","sabrina","lucian","weston","vincent"],
+      "voices": ["nadine","tabitha","bram","gareth","noelle","meredith","sabrina","lucian","weston","vincent","soren","elowen","jocelyn","marielle","corinne","kieran","hugh","ewan","jonah","iona","cecily","simon","felicity","rory"],
       "pricing": {"prompt":0.000015,"completion":0}
     },
     {
@@ -1722,7 +1882,7 @@
       "lab": "HeyGen",
       "name": "HeyGen Voice Turbo",
       "role": "speech",
-      "voices": ["nadine","tabitha","bram","gareth","noelle","meredith","sabrina","lucian","weston","vincent"],
+      "voices": ["nadine","tabitha","bram","gareth","noelle","meredith","sabrina","lucian","weston","vincent","soren","elowen","jocelyn","marielle","corinne","kieran","hugh","ewan","jonah","iona","cecily","simon","felicity","rory"],
       "pricing": {"prompt":0.000004,"completion":0}
     },
     {
@@ -1802,7 +1962,7 @@
       "lab": "Qwen",
       "name": "Qwen-Audio-3.0-TTS Flash",
       "role": "speech",
-      "voices": ["loongjohn","longanhuan_v3.6"],
+      "voices": ["loongjohn","longanhuan_v3.6","longanfengyue","longanyuanfei","longanlingxi","longanxiaoxin","longjielidou_v3.6","longpaopao_v3.6","longhuohuo_v3.6","longchuanshu_v3.6","loongmary","loongeva_v3.6"],
       "pricing": {"prompt":0.000015,"completion":0}
     },
     {
@@ -1858,6 +2018,94 @@
         "response_format": "audio, set by the engine"
       },
       "pricing": {"request":0.04}
+    },
+    {
+      "id": "qwen/qwen-audio-3.1-tts-next",
+      "lab": "Qwen",
+      "name": "Qwen-Audio-3.1-TTS Next",
+      "role": "speech",
+      "voices": null,
+      "pricing": {"prompt":9.3e-7,"completion":0.00000187}
+    },
+    {
+      "id": "assemblyai/assemblyai-tts-1-1",
+      "lab": "AssemblyAI",
+      "name": "TTS 1.1",
+      "role": "speech",
+      "voices": ["aai-antonioluis","aai-audrey","aai-carrie","aai-constanza","aai-corne","aai-donatien","aai-dua","aai-egemen","aai-ernest","aai-espen","aai-ewald","aai-giada","aai-gunther","aai-hailey","aai-heitung","aai-hongbin","aai-hyerim","aai-ina","aai-javierfernando","aai-jorg","aai-kanon","aai-kliment","aai-kyla","aai-magdalena","aai-malvina","aai-marlize","aai-mauritz","aai-nancy","aai-nelson","aai-oriol","aai-orla","aai-oz","aai-peter","aai-sara","aai-shubham","aai-soile","aai-steven","aai-titus","aai-troy","aai-tuan","aai-yasser"],
+      "pricing": {"prompt":0.000015,"completion":0}
+    },
+    {
+      "id": "bytedance-seed/seed-audio-1-5",
+      "lab": "ByteDance Seed",
+      "name": "Seed Audio 1.5",
+      "role": "speech",
+      "voices": ["Stokie","Dacey","Tim","Blair","Kevin","Jamie","Hayley","Skye","Adrian","Alex","Dylan","Ronald","Julian","Knightley","Hank","Josh","Simba","Marcus","Michael_Kevin","Valentino","Josiah","David","Allison","Godfather","Joker","Megan","Ivy","Jane","Rachel","Zoe","Joanne","Bill","Beau","Alberto","Jenny","Clark","Russell","Tom","Blaze","Myra","Scarlet","Brittney","Lynn","Mel","Leo","Natasha","John","Jimmy","Kayla","Sunny","Zendaya","Gollum","Sharron","Ryan","Vivi","Kian","Cedric","Mindy","Nadia","Lyla","Jess","Corinne","Jean","Opal","Quentin","Pearl","Pinky","Holly","Sophie","Esther","Sandy","Monkey King","Gigi","Tracy","Magnus","Mabel","Daisy","Minimi","Bonnie","Ken","Hana","Lily","Shirou","Poppy","Aoi","Yusuke","Han","Phulia","Rocco","Crew","Clara","Kyle","Ronan","Chloe","Jude","Elian","Hugo","Celeste","Sylvia","Cesna","Ikbal","Prisma","Mildred","Valeria","Phoebe","Valentina","Zara","Lydia","Iris","Angpao","Elle","Cake","Paran","Partner","Ruan","Ling","Linh","Wu","Hong","Wumg","Hannah","지훈","Momo","Jay","Minho","Naim","Ham","Hazeem","Qis","Annika","Hervie","Ed","Marcelo","Felipe","Leslie","Irene","Marcos","Derek","Lucy","Diego","Freya","Rosa","Migu","Mari","Martins","Rael","Sofia","Arthur","Miles","Emma","Walter","Diana","Lola","Sam","Elena","Vincent","Dina","Youssef","Fatma","Sven","Stella","Guillem","Dani","Gracie","Marisol","Angel","Francisc","Mariano","Romina","Simone","Usseau","Camille","Maurice","Enzo","Luca","Enzo2","Ksenia","Pavel","Irinae","Amelia","Silas"],
+      "pricing": {"prompt":0,"completion":0.0025}
+    },
+    {
+      "id": "qwen/qwen-audio-3.1-tts-plus",
+      "lab": "Qwen",
+      "name": "Qwen-Audio-3.1-TTS Plus",
+      "role": "speech",
+      "voices": ["longanlingxin_v3.1","xunanchuan_v3.1","longanhuan_v3.1","longanfengyue_v3.1"],
+      "pricing": {"prompt":0.00003,"completion":0}
+    },
+    {
+      "id": "qwen/qwen-audio-3.1-tts-flash",
+      "lab": "Qwen",
+      "name": "Qwen-Audio-3.1-TTS Flash",
+      "role": "speech",
+      "voices": ["longanhuan_v3.1","longanlingxin_v3.1","longanfengyue_v3.1","xunanchuan_v3.1","yuxiaoyun_v3.1","qiaoxiaojiao_v3.1","xiaxiaochen_v3.1","anmingyuan_v3.1","wenhuaiqing_v3.1","anxiaolan_v3.1","xieshurou_v3.1","baiqinglan_v3.1","xuyuyuan_v3.1","anruorou_v3.1","wenhuaizhi_v3.1","xiaoxingzhi_v3.1","guyunshu_v3.1","huozhuoshi_v3.1","yeqinghe_v3.1","yunhuanhuan_v3.1","xuxiaoqiao_v3.1","baianran_v3.1","xuyanchu_v3.1","yezhiqing_v3.1","andi_v3.1","anyuqing_v3.1","linxiaoling_v3.1","longfeifei_v3.1","longjing_v3.1","longqiang_v3.1","longyan_v3.1","longxiaobai_v3.1","longyue_v3.1","longcheng_v3.1","longlaotie_v3.1","longshao_v3.1","longshu_v3.1","longze_v3.1","longhao_v3.1","longjin_v3.1","longnan_v3.1","longshuo_v3.1","longtian_v3.1","longxiaocheng_v3.1","longke_v3.1","loongbella_v3.1","Emily_v3.1","Luna_v3.1","Eric_v3.1","Luca_v3.1","Abby_v3.1","Annie_v3.1","Ava_v3.1","Beth_v3.1","Betty_v3.1","Cally_v3.1","Cindy_v3.1","Donna_v3.1","Andy_v3.1","Brian_v3.1","David_v3.1","longanyuanfei_v3.1","longjielidou_v3.1","longanlingxi_v3.1","longhuohuo_v3.1","longyingtao_v3.1","longanya_v3.1","longwan_v3.1","longxing_v3.1","longhua_v3.1","longhan_v3.1","longanzhi_v3.1","longzhe_v3.1","longanyang_v3.1","libai_v3.1","longling_v3.1","longniuniu_v3.1","longshanshan_v3.1","longpaopao_v3.1","loongstella_v3.1","longyuan_v3.1","longmiao_v3.1","longsanshu_v3.1","longanli_v3.1","longanwen_v3.1","longanlang_v3.1","longxiaoxia_v3.1","longanchong_v3.1","qwen-audio-3.1-tts-flash-zora_bg","qwen-audio-3.1-tts-flash-linde_nl","qwen-audio-3.1-tts-flash-hajnal_hu","qwen-audio-3.1-tts-flash-senin_ro","qwen-audio-3.1-tts-flash-birk_da","qwen-audio-3.1-tts-flash-lipa_hr","qwen-audio-3.1-tts-flash-avgi_el","qwen-audio-3.1-tts-flash-jitrenka_cs","qwen-audio-3.1-tts-flash-solglimt_nn","qwen-audio-3.1-tts-flash-glimma_sv","qwen-audio-3.1-tts-flash-svar_hi","qwen-audio-3.1-tts-flash-iskra_sk","qwen-audio-3.1-tts-flash-aava_fi","qwen-audio-3.1-tts-flash-sahar_ur","qwen-audio-3.1-tts-flash-jasna_sr","qwen-audio-3.1-tts-flash-brisa_es_mx","qwen-audio-3.1-tts-flash-ausra_lt","qwen-audio-3.1-tts-flash-rasa_lv","qwen-audio-3.1-tts-flash-deniz_tr","qwen-audio-3.1-tts-flash-ava_fa","qwen-audio-3.1-tts-flash-or_he","qwen-audio-3.1-tts-flash-ayalguu_mn","qwen-audio-3.1-tts-flash-zarja_sl","qwen-audio-3.1-tts-flash-ishiq_az","qwen-audio-3.1-tts-flash-zorza_pl","qwen-audio-3.1-tts-flash-alba_ca","qwen-audio-3.1-tts-flash-romduol_km","qwen-audio-3.1-tts-flash-aurora_pt_br","qwen-audio-3.1-tts-flash-dao_lo","qwen-audio-3.1-tts-flash-tsiskari_ka","qwen-audio-3.1-tts-flash-lente_af","qwen-audio-3.1-tts-flash-kiran_ne","qwen-audio-3.1-tts-flash-zorka_be","qwen-audio-3.1-tts-flash-nilaav_ml","qwen-audio-3.1-tts-flash-staer_lb","qwen-audio-3.1-tts-flash-drita_sq","qwen-audio-3.1-tts-flash-nila_ta","qwen-audio-3.1-tts-flash-aruna_si","qwen-audio-3.1-tts-flash-vennela_te","qwen-audio-3.1-tts-flash-sade_et","qwen-audio-3.1-tts-flash-bituon_ceb","qwen-audio-3.1-tts-flash-vedrina_bs","qwen-audio-3.1-tts-flash-layaung_my","qwen-audio-3.1-tts-flash-luys_hy","qwen-audio-3.1-tts-flash-lumen_la","qwen-audio-3.1-tts-flash-birta_is","qwen-audio-3.1-tts-flash-zerniq_mt","qwen-audio-3.1-tts-flash-nuru_sw","qwen-audio-3.1-tts-flash-arai_kk","qwen-audio-3.1-tts-flash-zetwal_crs","qwen-audio-3.1-tts-flash-zoria_uk","qwen-audio-3.1-tts-flash-nagi_ja","qwen-audio-3.1-tts-flash-haneul_ko","qwen-audio-3.1-tts-flash-aube_fr","qwen-audio-3.1-tts-flash-lerche_de","qwen-audio-3.1-tts-flash-veter_ru","qwen-audio-3.1-tts-flash-rugiada_it","qwen-audio-3.1-tts-flash-albor_es","qwen-audio-3.1-tts-flash-farol_pt","qwen-audio-3.1-tts-flash-naseem_ar","qwen-audio-3.1-tts-flash-embun_id","qwen-audio-3.1-tts-flash-may_vi","qwen-audio-3.1-tts-flash-bayu_ms","qwen-audio-3.1-tts-flash-sailom_th","qwen-audio-3.1-tts-flash-hiraya_tl"],
+      "pricing": {"prompt":2.3e-7,"completion":0.00000187}
+    },
+    {
+      "id": "fish-audio/s3-pro:free",
+      "lab": "Fish Audio",
+      "name": "S3 Pro (free)",
+      "role": "speech",
+      "voices": null,
+      "pricing": {"prompt":0,"completion":0}
+    },
+    {
+      "id": "bytedance-seed/seed-tts-3-0",
+      "lab": "ByteDance Seed",
+      "name": "Seed-TTS 3.0",
+      "role": "speech",
+      "voices": ["multi_male_mpho_v3_uranus_bigtts","multi_male_livesteve_v3_uranus_bigtts","multi_female_zendaya_p1_v3_uranus_bigtts","multi_male_yangguangjieshuonan_v3_uranus_bigtts","multi_female_xinwenjieshuonv_v3_uranus_bigtts","multi_female_wenrouzhishijieshuonv_v3_uranus_bigtts","multi_male_valentino_v3_uranus_bigtts","multi_female_skye_v3_uranus_bigtts","multi_male_simba_p1_v3_uranus_bigtts","multi_female_sharron_v3_uranus_bigtts","multi_male_ryan_v3_uranus_bigtts","multi_female_nadia_v3_uranus_bigtts","multi_female_myra_cmb_v3_uranus_bigtts","multi_female_myra_v3_uranus_bigtts","multi_male_marcus_v3_uranus_bigtts","multi_male_assistantrobertclinton_v3_uranus_bigtts","multi_female_stokie_v3_uranus_bigtts","multi_female_wens_v3_uranus_bigtts","multi_male_valentino_corey_v3_uranus_bigtts","multi_male_tom_hiddleston_p1_v3_uranus_bigtts","multi_male_tim_v3_uranus_bigtts","multi_female_scarlet_p1_v3_uranus_bigtts","multi_female_sarah_v3_uranus_bigtts","multi_male_russell_v3_uranus_bigtts","multi_male_ronald_v3_uranus_bigtts","multi_female_rachel_p1_v3_uranus_bigtts","multi_male_adjeremy_v3_uranus_bigtts","multi_male_adnick_v3_uranus_bigtts","multi_female_natasha_v3_uranus_bigtts","multi_male_michael_kevin_v3_uranus_bigtts","multi_male_michael_v3_uranus_bigtts","multi_female_mel_v3_uranus_bigtts","multi_female_lana_del_rey_parky_s_p1_v3_uranus_bigtts","multi_female_lana_del_rey_kelley_d_p1_v3_uranus_bigtts","multi_male_knightley_v3_uranus_bigtts","multi_male_kevin_v3_uranus_bigtts","multi_female_kate_v3_uranus_bigtts","multi_male_josh_coery_v3_uranus_bigtts","multi_male_josh_v3_uranus_bigtts","multi_male_joker_v3_uranus_bigtts","multi_female_joanne_v3_uranus_bigtts","multi_male_jimmy_v3_uranus_bigtts","multi_male_jidongchuanjiaoshi_v3_uranus_bigtts","multi_female_jenny_v3_uranus_bigtts","multi_female_jane_v3_uranus_bigtts","multi_male_jamie_v3_uranus_bigtts","multi_male_jama_v3_uranus_bigtts","multi_male_hen_v3_uranus_bigtts","multi_female_hayley_v3_uranus_bigtts","multi_male_hades_v3_uranus_bigtts","multi_male_gollum_v3_uranus_bigtts","multi_male_godfather_v3_uranus_bigtts","multi_male_glen_v3_uranus_bigtts","multi_male_m208_v3_uranus_bigtts","multi_male_audiobook207_v3_uranus_bigtts","multi_female_lisa_v3_uranus_bigtts","multi_female_lisaamused_v3_uranus_bigtts","multi_male_audiobookakellostone_v3_uranus_bigtts","multi_male_audiobookchristo_v3_uranus_bigtts","multi_male_audiobookjeremy_v3_uranus_bigtts","multi_male_audiobooknick_v3_uranus_bigtts","multi_male_audiobooknickpitchup_v3_uranus_bigtts","multi_male_audiobookrobertm_v3_uranus_bigtts","multi_female_doris_v3_uranus_bigtts","multi_male_diyuwenrounan_v3_uranus_bigtts","multi_male_david_v3_uranus_bigtts","multi_female_dacey_v3_uranus_bigtts","multi_male_csandycross_v3_uranus_bigtts","multi_male_csben_v3_uranus_bigtts","multi_male_cowboy_john_b_v3_uranus_bigtts","multi_male_chandler_p1_v3_uranus_bigtts","multi_male_bruce_v3_uranus_bigtts","multi_female_brittney_pimintel_v3_uranus_bigtts","multi_female_brittney_v3_uranus_bigtts","multi_male_brad_pitt_p1_v3_uranus_bigtts","multi_male_bill_jones_corey_v3_uranus_bigtts","multi_male_edureagan_v3_uranus_bigtts","multi_male_emompho_v3_uranus_bigtts","multi_female_emosarah_v3_uranus_bigtts","multi_female_allison_v3_uranus_bigtts","multi_male_alex_v3_uranus_bigtts","multi_male_alberto_v3_uranus_bigtts","multi_female_tina_v3_uranus_bigtts","multi_female_shannon_v3_uranus_bigtts","multi_female_daniadenise_v3_uranus_bigtts","multi_female_assistantcharlottepallas_v3_uranus_bigtts","multi_male_eduwayne_v3_uranus_bigtts","multi_male_newsrobertclinton_v3_uranus_bigtts","multi_male_audiobookwayne_v3_uranus_bigtts","multi_female_livejadereese_v3_uranus_bigtts","multi_male_andyukaudiobook_v3_uranus_bigtts","multi_male_benukaudiobook_v3_uranus_bigtts","multi_female_authoritative_britishukaudiobook_v3_uranus_bigtts","multi_female_stokieukaudiobook_v3_uranus_bigtts","multi_male_jamaukaudiobook_v3_uranus_bigtts","multi_male_ryanukaudiobook_v3_uranus_bigtts","multi_male_zhubajie_v3_uranus_bigtts","multi_male_zhuangzhou_v3_uranus_bigtts","multi_female_zhixingnv_v3_uranus_bigtts","multi_female_yingyujiaoxue_v3_uranus_bigtts","multi_female_xiaoxue_v3_uranus_bigtts","multi_female_xiaohe_taiwan_v3_uranus_bigtts","multi_female_wuzetian_v3_uranus_bigtts","multi_female_wenrouxiaoya_v3_uranus_bigtts","multi_male_wenrouxiaoge_v3_uranus_bigtts","multi_female_wenroushunv_v3_uranus_bigtts","multi_female_wenroumama_v3_uranus_bigtts","multi_male_wennuanahu_v3_uranus_bigtts","multi_female_wenjingmaomao_v3_uranus_bigtts","multi_female_vv_xi_v3_uranus_bigtts","multi_female_tvbnv_v3_uranus_bigtts","multi_female_tuanzi_v3_uranus_bigtts","multi_female_tiexinnvsheng_v3_uranus_bigtts","multi_female_tianmeiyueyue_v3_uranus_bigtts","multi_female_tianmeixiaoyuan_v3_uranus_bigtts","multi_female_tianmeitaozi_v3_uranus_bigtts","multi_male_tiancaitongsheng_v3_uranus_bigtts","multi_male_taocheng_v3_uranus_bigtts","multi_male_tangseng_v3_uranus_bigtts","multi_male_sunwukong_v3_uranus_bigtts","multi_female_zh_sophie_v3_uranus_bigtts","multi_male_silang_v3_uranus_bigtts","multi_female_shuangkuaisisi_v3_uranus_bigtts","multi_male_shenyeboke_v3_uranus_bigtts","multi_male_shaonianzixin_v3_uranus_bigtts","multi_female_shaoergushi_v3_uranus_bigtts","multi_female_sajiaoxuemei_v3_uranus_bigtts","multi_male_ruyayichen_v3_uranus_bigtts","multi_male_ruyaqingnian_v3_uranus_bigtts","multi_female_roumeinvyou_v3_uranus_bigtts","multi_female_qinqienv_v3_uranus_bigtts","multi_female_qingxinnvsheng_v3_uranus_bigtts","multi_male_qingshuangnanda_v3_uranus_bigtts","multi_female_qingchezizi_v3_uranus_bigtts","multi_male_qingcang_v3_uranus_bigtts","multi_female_qiaopinv_v3_uranus_bigtts","multi_female_popo_v3_uranus_bigtts","multi_female_peiqi_v3_uranus_bigtts","multi_female_nvleishen_v3_uranus_bigtts","multi_male_naiqimengwa_v3_uranus_bigtts","multi_female_mizai_v3_uranus_bigtts","multi_female_mengyatou_v3_uranus_bigtts","multi_female_meilinvyou_v3_uranus_bigtts","multi_male_m191_v3_uranus_bigtts","multi_male_lubanqihao_v3_uranus_bigtts","multi_male_liufei2_v3_uranus_bigtts","multi_female_liuchangnv_v3_uranus_bigtts","multi_female_linxiao_v3_uranus_bigtts","multi_female_linjianvhai_v3_uranus_bigtts","multi_male_linjiananhai_v3_uranus_bigtts","multi_female_lingling_v3_uranus_bigtts","multi_male_liangsangmengzai_v3_uranus_bigtts","multi_male_lanyinmianbao_v3_uranus_bigtts","multi_male_kuailexiaodong_v3_uranus_bigtts","multi_female_kefunvsheng_v3_uranus_bigtts","multi_male_kailangxuezhang_v3_uranus_bigtts","multi_female_kailangjiejie_v3_uranus_bigtts","multi_male_kailangdidi_v3_uranus_bigtts","multi_female_jitangnv_v3_uranus_bigtts","multi_female_jitangmei_v3_uranus_bigtts","multi_male_jieshuoxiaoming_v3_uranus_bigtts","multi_female_jiaochuannv_v3_uranus_bigtts","multi_male_huolixiaoge_v3_uranus_bigtts","multi_female_gujie_v3_uranus_bigtts","multi_female_gufengshaoyu_v3_uranus_bigtts","multi_male_guanggaojieshuo_v3_uranus_bigtts","multi_female_gaolengyujie_v3_uranus_bigtts","multi_male_gaolengchenwen_v3_uranus_bigtts","multi_female_ganmaodianyin_v3_uranus_bigtts","multi_male_dayi_v3_uranus_bigtts","multi_female_cancan_v3_uranus_bigtts","multi_female_huoliyingxiao_nv_v3_uranus_bigtts","multi_female_wenroucuishou_lingling_v3_uranus_bigtts","multi_female_jietingkefu_wanjun_v3_uranus_bigtts","multi_female_yingxiaokefu_xiaonan_v3_uranus_bigtts","multi_female_yet_v3_uranus_bigtts","multi_male_vito_v3_uranus_bigtts","multi_female_sita_v3_uranus_bigtts","multi_female_rahayu_v3_uranus_bigtts","multi_male_putra_v3_uranus_bigtts","multi_female_prisma_v3_uranus_bigtts","multi_female_phulia_v3_uranus_bigtts","multi_male_m08_v3_uranus_bigtts","multi_male_assistantsigit_v3_uranus_bigtts","multi_male_ikhwan_v3_uranus_bigtts","multi_male_ikbal_v3_uranus_bigtts","multi_male_han_v3_uranus_bigtts","multi_female_f20_v3_uranus_bigtts","multi_female_audiobookaisyah_v3_uranus_bigtts","multi_male_audiobookalvinr_v3_uranus_bigtts","multi_female_audiobookanggi_v3_uranus_bigtts","multi_female_audiobookauliya_v3_uranus_bigtts","multi_male_audiobookazrulakmal_v3_uranus_bigtts","multi_male_audiobookdimas_v3_uranus_bigtts","multi_female_audiobookdivana_v3_uranus_bigtts","multi_male_audiobookferrysanjaya_v3_uranus_bigtts","multi_female_audiobooknurulhasanah_v3_uranus_bigtts","multi_female_audiobooksabila_v3_uranus_bigtts","multi_female_audiobooksherly_v3_uranus_bigtts","multi_female_audiobooksiti_v3_uranus_bigtts","multi_female_audiobookstefanis_v3_uranus_bigtts","multi_female_audiobooktias_v3_uranus_bigtts","multi_female_csagma_v3_uranus_bigtts","multi_female_csannisaartij_v3_uranus_bigtts","multi_female_csbellatrix_v3_uranus_bigtts","multi_female_cscitra_v3_uranus_bigtts","multi_female_csdewy_v3_uranus_bigtts","multi_female_csdhara_v3_uranus_bigtts","multi_male_csdimas_v3_uranus_bigtts","multi_female_cshindun_v3_uranus_bigtts","multi_female_csputrisyahfitri_v3_uranus_bigtts","multi_female_csrina_v3_uranus_bigtts","multi_female_csrini_v3_uranus_bigtts","multi_male_csrohman_v3_uranus_bigtts","multi_female_cssafina_v3_uranus_bigtts","multi_female_csshabrina_v3_uranus_bigtts","multi_female_csshindy_v3_uranus_bigtts","multi_male_cssigit_v3_uranus_bigtts","multi_female_cesnaoc_v3_uranus_bigtts","multi_female_cesnaft_v3_uranus_bigtts","multi_female_cesna_v3_uranus_bigtts","multi_male_bv164narration_v3_uranus_bigtts","multi_male_bv164dialogue_v3_uranus_bigtts","multi_female_bv164_v3_uranus_bigtts","multi_female_bv161narration_v3_uranus_bigtts","multi_female_bv161dialogue_v3_uranus_bigtts","multi_female_bv161_v3_uranus_bigtts","multi_male_bv160narration_v3_uranus_bigtts","multi_male_bv160dialogue_v3_uranus_bigtts","multi_male_bv160_v3_uranus_bigtts","multi_female_cstita_v3_uranus_bigtts","multi_female_csvina_v3_uranus_bigtts","multi_female_csvioannisa_v3_uranus_bigtts","multi_female_csyet_v3_uranus_bigtts","multi_female_cszozane_v3_uranus_bigtts","multi_male_edunasrullah_v3_uranus_bigtts","multi_male_emoendryo_v3_uranus_bigtts","multi_female_emohindunlia_v3_uranus_bigtts","multi_female_newskafidah_v3_uranus_bigtts","multi_female_newsyet_v3_uranus_bigtts","multi_female_newsyuli_v3_uranus_bigtts","multi_female_csrosida_v3_uranus_bigtts","multi_female_csfera_v3_uranus_bigtts","multi_male_cschris_v3_uranus_bigtts","multi_female_newscarin_v3_uranus_bigtts","multi_female_triwahyuni_v3_uranus_bigtts","multi_female_keziaoktaviana_v3_uranus_bigtts","multi_female_audiobooketta_v3_uranus_bigtts","multi_female_audiobookwahyu_v3_uranus_bigtts","multi_male_yusukec_v3_uranus_bigtts","multi_male_yusuke_v3_uranus_bigtts","multi_male_yusu_v3_uranus_bigtts","multi_male_oka_v3_uranus_bigtts","multi_female_aderikoh_v3_uranus_bigtts","multi_female_adkeikotagawa_v3_uranus_bigtts","multi_female_admaika_v3_uranus_bigtts","multi_female_asmrerikoh_v3_uranus_bigtts","multi_male_nanase_v3_uranus_bigtts","multi_male_maeda_v3_uranus_bigtts","multi_female_mac_v3_uranus_bigtts","multi_male_m1_v3_uranus_bigtts","multi_female_assistanteriko_v3_uranus_bigtts","multi_female_assistantmaika_v3_uranus_bigtts","multi_male_kazuki_v3_uranus_bigtts","multi_female_audiobookhayami_v3_uranus_bigtts","multi_male_cskaz_v3_uranus_bigtts","multi_female_eduerik_v3_uranus_bigtts","multi_female_edumaika_v3_uranus_bigtts","multi_female_edureni_v3_uranus_bigtts","multi_female_emoeriko_v3_uranus_bigtts","multi_male_emokaz_v3_uranus_bigtts","multi_female_emokeikotaga_v3_uranus_bigtts","multi_female_emokokusa_v3_uranus_bigtts","multi_female_emokokusapitchup_v3_uranus_bigtts","multi_female_emomaika_v3_uranus_bigtts","multi_female_emoreni_v3_uranus_bigtts","multi_male_emoryanyutarooka_v3_uranus_bigtts","multi_male_emoyus_v3_uranus_bigtts","multi_male_emoyusuk_v3_uranus_bigtts","multi_female_freetalkerikoh_v3_uranus_bigtts","multi_female_freetalkjunko_v3_uranus_bigtts","multi_female_freetalkreni_v3_uranus_bigtts","multi_female_livemaika_v3_uranus_bigtts","multi_female_livereni_v3_uranus_bigtts","multi_female_liveryanyutarooka_v3_uranus_bigtts","multi_female_newserikoh_v3_uranus_bigtts","multi_female_newsmack_v3_uranus_bigtts","multi_female_newsreni_v3_uranus_bigtts","multi_female_shirou_v3_uranus_bigtts","multi_female_minimi_v3_uranus_bigtts","multi_male_bv524_v3_uranus_bigtts","multi_female_bv523_v3_uranus_bigtts","multi_female_bv522_v3_uranus_bigtts","multi_female_bv521_v3_uranus_bigtts","multi_female_bv520_v3_uranus_bigtts","multi_female_bv024_v3_uranus_bigtts","multi_female_eduayum_v3_uranus_bigtts","multi_female_audiobooknanrii_v3_uranus_bigtts","multi_female_uje_v3_uranus_bigtts","multi_female_soojeong_v3_uranus_bigtts","multi_female_sona_v3_uranus_bigtts","multi_female_son_v3_uranus_bigtts","multi_male_shane_v3_uranus_bigtts","multi_male_sangheec_v3_uranus_bigtts","multi_male_sanghee_v3_uranus_bigtts","multi_male_m03_v3_uranus_bigtts","multi_female_lim_v3_uranus_bigtts","multi_male_kyoung_v3_uranus_bigtts","multi_female_kangyoo_v3_uranus_bigtts","multi_male_audiobook503_v3_uranus_bigtts","multi_male_cs605_v3_uranus_bigtts","multi_female_bv546_v3_uranus_bigtts","multi_male_bv545_v3_uranus_bigtts","multi_male_kiminhwan_v3_uranus_bigtts","multi_female_csfemale411_v3_uranus_bigtts","multi_female_callcenteraudition_v3_uranus_bigtts","multi_female_eduling_v3_uranus_bigtts","multi_female_audiobookmiae_v3_uranus_bigtts","multi_male_assistantnaim_v3_uranus_bigtts","multi_female_qis_v3_uranus_bigtts","multi_male_assistantashim_v3_uranus_bigtts","multi_male_naim_v3_uranus_bigtts","multi_female_hl243793_v3_uranus_bigtts","multi_female_hl243650_v3_uranus_bigtts","multi_female_hl243228_v3_uranus_bigtts","multi_female_hl242964_v3_uranus_bigtts","multi_male_hazeem_v3_uranus_bigtts","multi_male_hashim_v3_uranus_bigtts","multi_male_ham_v3_uranus_bigtts","multi_female_audiobooksharon_v3_uranus_bigtts","multi_male_csnaim_v3_uranus_bigtts","multi_female_cssuraya_v3_uranus_bigtts","multi_male_livenaim_v3_uranus_bigtts","multi_female_liveqiselias_v3_uranus_bigtts","multi_male_amry_v3_uranus_bigtts","multi_female_newsqiselias_v3_uranus_bigtts","multi_female_audiobookbasira_v3_uranus_bigtts","multi_female_audiobookshiilla_v3_uranus_bigtts","multi_male_audiobookhasrul_v3_uranus_bigtts","multi_female_feiyiban_female501_malay_cellcente_v3_uranus_bigtts","multi_male_thanakorn_v3_uranus_bigtts","multi_female_tess_v3_uranus_bigtts","multi_male_paran_v3_uranus_bigtts","multi_male_nopparat_v3_uranus_bigtts","multi_male_natcha_v3_uranus_bigtts","multi_female_misa_v3_uranus_bigtts","multi_female_assistantchannap_v3_uranus_bigtts","multi_female_audiobookchannap_v3_uranus_bigtts","multi_female_elle_v3_uranus_bigtts","multi_female_audiobookpraew_v3_uranus_bigtts","multi_female_csbusaba_v3_uranus_bigtts","multi_female_cake_v3_uranus_bigtts","multi_female_bv568_suprise_v3_uranus_bigtts","multi_female_bv568_sad_v3_uranus_bigtts","multi_female_bv568_neutral_v3_uranus_bigtts","multi_female_bv568_hate_v3_uranus_bigtts","multi_female_bv568_happy_v3_uranus_bigtts","multi_female_bv568_fear_v3_uranus_bigtts","multi_female_bv568_angry_v3_uranus_bigtts","multi_male_angpao_v3_uranus_bigtts","multi_male_jonathan_palad_v3_uranus_bigtts","multi_female_hervie_v3_uranus_bigtts","multi_male_ed_v3_uranus_bigtts","multi_female_csjeamafely_v3_uranus_bigtts","multi_female_annika_v3_uranus_bigtts","multi_male_wumg_v3_uranus_bigtts","multi_female_wu_v3_uranus_bigtts","multi_female_ruan_v3_uranus_bigtts","multi_male_phuong_v3_uranus_bigtts","multi_female_partner_v3_uranus_bigtts","multi_female_linh_v3_uranus_bigtts","multi_female_ling_v3_uranus_bigtts","multi_male_khanh_v3_uranus_bigtts","multi_female_hong_v3_uranus_bigtts","multi_male_san_v3_uranus_bigtts","multi_male_ducdung_v3_uranus_bigtts","multi_female_2002083_v3_uranus_bigtts","multi_male_yilmaz_v3_uranus_bigtts","multi_female_2001057_v3_uranus_bigtts","multi_female_1000233_v3_uranus_bigtts","multi_female_2002190_v3_uranus_bigtts","multi_female_2001522_v3_uranus_bigtts","multi_female_1000953_v3_uranus_bigtts","multi_male_sven_v3_uranus_bigtts","multi_female_audiobooksammy_v3_uranus_bigtts","multi_female_bv081_v3_uranus_bigtts","multi_female_eduannie_v3_uranus_bigtts","multi_female_emosammy_v3_uranus_bigtts","multi_female_annie_v3_uranus_bigtts","multi_female_audiobookjessica_v3_uranus_bigtts","multi_male_salvador_v3_uranus_bigtts","multi_female_romina_v3_uranus_bigtts","multi_male_osch_v3_uranus_bigtts","multi_male_adange_v3_uranus_bigtts","multi_male_adjuancar_v3_uranus_bigtts","multi_male_adsalvad_v3_uranus_bigtts","multi_female_monica_v3_uranus_bigtts","multi_male_mariano_v3_uranus_bigtts","multi_female_assistantmonica_v3_uranus_bigtts","multi_female_ht_mx_f6_v3_uranus_bigtts","multi_male_guillem_v3_uranus_bigtts","multi_male_francisc_v3_uranus_bigtts","multi_male_audiobookfranciscoalfaro_v3_uranus_bigtts","multi_male_audiobooksalvad_v3_uranus_bigtts","multi_male_dani_v3_uranus_bigtts","multi_male_cssalvad_v3_uranus_bigtts","multi_female_bv084_v3_uranus_bigtts","multi_male_freetalkfrancis_v3_uranus_bigtts","multi_male_narrationsalvad_v3_uranus_bigtts","multi_male_angel_v3_uranus_bigtts","multi_female_assistantkalacarela_v3_uranus_bigtts","multi_female_es_edunoemiprado_v3_uranus_bigtts","multi_male_audiobookangel_v3_uranus_bigtts","multi_female_audiobookkalacarela_v3_uranus_bigtts","multi_female_livenoemiprado_v3_uranus_bigtts","multi_male_usseau_v3_uranus_bigtts","multi_male_tris_v3_uranus_bigtts","multi_female_segolene_v3_uranus_bigtts","multi_male_nicolas_v3_uranus_bigtts","multi_male_audiobookadeline_v3_uranus_bigtts","multi_male_fr_m29_v3_uranus_bigtts","multi_female_fr_f47_v3_uranus_bigtts","multi_female_fr_bv078_v3_uranus_bigtts","multi_male_fr_audiobookchristo_v3_uranus_bigtts","multi_male_christophe_v3_uranus_bigtts","multi_male_newschrist_v3_uranus_bigtts","multi_male_luca_v3_uranus_bigtts","multi_male_audiobook103_v3_uranus_bigtts","multi_male_enzo_v3_uranus_bigtts","multi_male_enzoaudiobook_v3_uranus_bigtts","multi_female_sophie_v3_uranus_bigtts","multi_male_vlad_v3_uranus_bigtts","multi_male_pavel_v3_uranus_bigtts","multi_male_m11_v3_uranus_bigtts","multi_female_irinae_v3_uranus_bigtts","multi_female_audiobookolen_v3_uranus_bigtts","multi_male_audiobooktamerl_v3_uranus_bigtts","multi_female_cs902_v3_uranus_bigtts","multi_female_csirina_v3_uranus_bigtts","multi_male_ben_v3_uranus_bigtts","multi_male_cstamer_v3_uranus_bigtts","multi_female_liveolena_v3_uranus_bigtts","multi_female_af07_v3_uranus_bigtts","multi_male_newstamer_v3_uranus_bigtts","multi_male_vadim_v3_uranus_bigtts","multi_female_emoserafima_v3_uranus_bigtts","multi_male_audiobookmale602_v3_uranus_bigtts","multi_female_3012214_v3_uranus_bigtts","multi_female_2003758_v3_uranus_bigtts","multi_female_1000733_v3_uranus_bigtts","multi_female_1000137_v3_uranus_bigtts","multi_male_migu_v3_uranus_bigtts","multi_male_marcelo_v3_uranus_bigtts","multi_female_leslie_v3_uranus_bigtts","multi_male_ht_mx_m012_v3_uranus_bigtts","multi_female_gomez_v3_uranus_bigtts","multi_male_felipe_v3_uranus_bigtts","multi_female_audiobooktania_v3_uranus_bigtts","multi_female_bv166narrator_v3_uranus_bigtts","multi_female_bv166emotion_v3_uranus_bigtts","multi_female_bv166dialogue_v3_uranus_bigtts","multi_male_bv165narrator_v3_uranus_bigtts","multi_male_bv165dialogue_v3_uranus_bigtts","multi_female_bv065_v3_uranus_bigtts","multi_female_cstania_v3_uranus_bigtts","multi_male_leon_v3_uranus_bigtts","multi_female_assistantnoemiprado_v3_uranus_bigtts","multi_male_csmale301_v3_uranus_bigtts","multi_male_cs37_v3_uranus_bigtts","multi_male_cs1264_v3_uranus_bigtts","multi_female_educationalinstitution4_v3_uranus_bigtts","multi_female_edunoemiprado_v3_uranus_bigtts","multi_male_audiobooksamuel_v3_uranus_bigtts","multi_female_audiobookkaren_v3_uranus_bigtts","multi_female_audiobookkimberly_v3_uranus_bigtts","multi_female_audiobookmary_v3_uranus_bigtts","multi_female_audiobooknancy_v3_uranus_bigtts","multi_male_rael_v3_uranus_bigtts","multi_male_martins_v3_uranus_bigtts","multi_female_maria_v3_uranus_bigtts","multi_female_mari_v3_uranus_bigtts","multi_male_bv531_v3_uranus_bigtts","multi_female_bv530_v3_uranus_bigtts","multi_female_bv173narrator_v3_uranus_bigtts","multi_female_bv173emotion_v3_uranus_bigtts","multi_female_bv173dialogue_v3_uranus_bigtts","multi_female_bv173_v3_uranus_bigtts","multi_male_bv172narrator_v3_uranus_bigtts","multi_male_bv172emotion_v3_uranus_bigtts","multi_male_bv172dialogue_v3_uranus_bigtts","multi_male_bv172_v3_uranus_bigtts","multi_female_ana_v3_uranus_bigtts","multi_female_mich_v3_uranus_bigtts","multi_male_audiobookbrazilianportuguesemalevoice_v3_uranus_bigtts","multi_female_2000179_v3_uranus_bigtts","multi_male_youssef_v3_uranus_bigtts","multi_female_rmya_v3_uranus_bigtts","multi_female_fatma_v3_uranus_bigtts","multi_female_dina_v3_uranus_bigtts","multi_male_emohamoo_v3_uranus_bigtts","multi_female_cs612_v3_uranus_bigtts","multi_female_csrihab_v3_uranus_bigtts"],
+      "pricing": {"prompt":0.00002,"completion":0}
+    },
+    {
+      "id": "qwen/qwen3-tts-1.7b",
+      "lab": "Qwen",
+      "name": "Qwen3 TTS 1.7B",
+      "role": "speech",
+      "voices": ["vivian","serena","uncle_fu","dylan","eric","ryan","aiden","ono_anna","sohee"],
+      "pricing": {"prompt":0.00002,"completion":0}
+    },
+    {
+      "id": "google/gemini-2.5-pro-tts",
+      "lab": "Google",
+      "name": "Gemini 2.5 Pro TTS",
+      "role": "speech",
+      "voices": ["Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"],
+      "pricing": {"prompt":0.000001,"completion":0.00002}
+    },
+    {
+      "id": "google/gemini-2.5-flash-tts",
+      "lab": "Google",
+      "name": "Gemini 2.5 Flash TTS",
+      "role": "speech",
+      "voices": ["Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"],
+      "pricing": {"prompt":5e-7,"completion":0.00001}
+    },
+    {
+      "id": "speechify/simba-3.5",
+      "lab": "Speechify",
+      "name": "Simba 3.5",
+      "role": "speech",
+      "voices": ["geffen_32","alec","alfonso","alicia","alton","amon","ankit","anthony","archie","arun","beatrice_32","belinda","benjamin","bertha","beth","beverly","brenda","bridget","bwyneth","byronagent"],
+      "pricing": {"prompt":0.000015,"completion":0}
     }
   ]
 }

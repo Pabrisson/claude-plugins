@@ -340,7 +340,7 @@
     "fields": [],
     "template": "Upscale this image to high resolution: same content, composition and colors, sharper detail and texture, no new elements. {prompt}",
     "models": ["google/gemini-nano-banana-2.1", "bytedance-seed/seedream-5-0-lite"],
-    "kie": { "models": ["topaz/image-upscale", "google/gemini-nano-banana-2.1", "bytedance-seed/seedream-5-0-lite"] },
+    "kie": { "models": ["topaz/image-upscale", "google/gemini-nano-banana-2.1", "bytedance-seed/seedream-5-0-lite"], "also": ["google/nano-banana-3-upscale", "kie/image-upscale"] },
     "why": {"google/gemini-nano-banana-2.1": "Redraws the image at 4K, at a low price", "bytedance-seed/seedream-5-0-lite": "4K at the lowest price"},
     "params": { "resolution": "4K" }
   },
@@ -421,7 +421,7 @@
     "fields": [],
     "template": "Cut out the main subject of the image on a fully transparent background, clean edges, the subject unchanged. {prompt}",
     "models": ["openai/gpt-image-2.5-sunburst", "openai/gpt-image-2.5-flare"],
-    "kie": { "models": ["recraft/remove-background", "openai/gpt-image-2.5-flare", "openai/gpt-image-2.5-sunburst"] },
+    "kie": { "models": ["recraft/remove-background", "openai/gpt-image-2.5-flare", "openai/gpt-image-2.5-sunburst"], "also": ["google/nano-banana-3-segment"] },
     "why": {"openai/gpt-image-2.5-sunburst": "#1 in editing, a transparent background", "openai/gpt-image-2.5-flare": "#3 in editing, a transparent background"},
     "params": { "background": "transparent" }
   }

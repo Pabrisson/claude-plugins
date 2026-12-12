@@ -49,7 +49,10 @@ test('a video costs its most specific per-second price that fits, never one that
 })
 
 test('sku keys are read for their unit and conditions', () => {
-  assert.deepEqual(parseSku('image_to_video_duration_seconds_1080p', '0.15'), { key: 'image_to_video_duration_seconds_1080p', rate: 0.15, unit: 'second', res: '1080p', audio: null, input: 'image', creativity: null })
+  assert.deepEqual(parseSku('image_to_video_duration_seconds_1080p', '0.15'), { key: 'image_to_video_duration_seconds_1080p', rate: 0.15, unit: 'second', res: '1080p', audio: null, input: 'image', creativity: null, quality: null, ref: false })
+  // a quality tier, the seconds with references, a video sent billed by its own seconds (FLUX 3.1 Video, HappyWan)
+  assert.deepEqual(['quality', 'ref', 'unit'].map(k => parseSku('cents_per_second_reference_low_2k', '28')[k]), ['low', true, 'second'])
+  assert.equal(parseSku('input_video_seconds_720p', '0.1').unit, 'input_second')
   assert.equal(parseSku('cents_per_second_video_continuation_2k', '31').input, 'continuation')
   assert.equal(parseSku('reference_input_images', '0.04').unit, 'per_image')
   assert.deepEqual(dims('1080p', '9:16'), [1080, 1920])

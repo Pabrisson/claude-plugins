@@ -256,7 +256,8 @@ async function models(kind, name = active()) {
 }
 // a model of another router (a remix, a default set before a switch) runs on the active one when it has it
 async function modelOf(kind, id) {
-  const { name, model, provider } = routerOf(id), all = await models(kind), m = all.find(x => x.model === model)
+  // (a model by an older id of its list, or a Kie name its entry took in: a job or a setting made before)
+  const { name, model, provider } = routerOf(id), all = await models(kind), m = all.find(x => x.model === model) ?? all.find(x => x.aka?.includes(model))
   if (!m && name === 'elevenlabs') throw userError(`ElevenLabs' ${model} needs its key (/plugin configure skill-video@pabrisson, or ELEVENLABS_API_KEY): media.mjs models audio`)
   if (!m) throw userError(`no ${kind} model ${model} on ${PROVIDERS[active()].label}${name !== active() ? ` (it is ${provider.label}'s): pick another, or switch the router in Settings` : ''}: media.mjs models ${kind}`)
   return m
@@ -749,7 +750,7 @@ function routerRequest(kind, tool, spec, m, prompt, refsFromMentions) {
     })
     if (refs.length > (m.params.references ?? 0)) throw userError(`${m.name} takes ${m.params.references ?? 0} reference images, this asks for ${refs.length}`)
     const size = f => { try { const s = probe(f); return [s.width, s.height] } catch { return [] } }
-    return { send: { model: m.model, prompt, refs: refs.map(dataUrl), ...params, ...own }, estimate: { n: params.n, resolution: params.resolution, quality: params.quality, ratio: params.aspect_ratio, text: prompt?.length, refs: refs.length, sizes: refs.map(size) } }
+    return { send: { model: m.model, prompt, refs: refs.map(dataUrl), ...params, ...own }, estimate: { n: params.n, resolution: params.resolution, quality: params.quality, ratio: params.aspect_ratio, text: prompt?.length, refs: refs.length, sizes: refs.map(size), options } }
   }
   if (kind === 'video') {
     if (p.draft_of) return draftFinal(m, p, own)
@@ -793,7 +794,7 @@ function routerRequest(kind, tool, spec, m, prompt, refsFromMentions) {
     const params = clean({
       // a model that follows its video (Seedance on Kie) gets -1, the source's own length
       // a video a voice drives (Wan 2.7, a talking avatar on a model of lengths) lasts as long as it, unless asked
-      duration: edit ? (m.params.follow || (lengths && m.model === 'bytedance/seedance-2.5') ? -1 : lengths ? pick(m.params.duration, Math.round(source.duration)) : undefined)
+      duration: edit ? (m.params.follow || (lengths && /^bytedance\/seedance-2\.5/.test(m.model)) ? -1 : lengths ? pick(m.params.duration, Math.round(source.duration)) : undefined)
         : pick(m.params.duration, num(p.duration) ?? (files('audio')[0] && m.params.duration?.length ? Math.min(Math.max(Math.round(probe(files('audio')[0]).duration), Math.min(...m.params.duration)), Math.max(...m.params.duration)) : undefined), 5),
       resolution: upscale ? undefined : pick(m.params.resolution, p.resolution, '1080p', '720p'),
       // from an image, its own ratio unless one is asked
@@ -801,6 +802,8 @@ function routerRequest(kind, tool, spec, m, prompt, refsFromMentions) {
       generate_audio: m.params.audio ? p.sound !== false : undefined, seed: m.params.seed ? p.seed : undefined,
       creativity: upscale && m.params.creativity ? (spec.fields?.creativity === 'creative' ? 1 : 0) : undefined,
       upscale_factor: upscale && m.params.factor ? +(spec.fields?.factor ?? 2) : undefined,
+      // a model that edits, extends or generates by its task (OpenRouter's task): a video given is edited
+      task: edit && tool.local !== 'extend' && m.params.tasks?.includes('edit') ? 'edit' : undefined,
     })
     // its own editors: the shots' seconds make its length, a draft is 480p
     const ed = videoEditors(m, spec, p, options, params.duration)
@@ -822,8 +825,8 @@ function routerRequest(kind, tool, spec, m, prompt, refsFromMentions) {
     // (a lip sync lasts as long as its voice, the video trimmed or looped)
     return { send, estimate: { duration: (frameCount ? frameCount / af.fps : undefined) ?? (params.duration > 0 ? params.duration : undefined) ?? (m.params.follows_audio && voice ? probe(voice).duration : undefined) ?? source?.duration ?? (voice ? probe(voice).duration : undefined), resolution: params.resolution ?? `${Math.min(source?.width ?? 1920, source?.height ?? 1080)}p`,
       ratio: params.aspect_ratio, sound: params.generate_audio, input: video || refVideos.length ? 'video' : Object.keys(frames).length ? 'image' : 'text',
-      images: images.length + Object.keys(frames).length, creativity: spec.fields?.creativity, factor: spec.fields?.factor, width: source?.width, height: source?.height,
-      source_duration: source?.duration ?? (refVideos.length ? refSeconds : undefined), min_pixels: m.params.min_pixels } }
+      images: images.length + Object.keys(frames).length, refs: images.length, creativity: spec.fields?.creativity, factor: spec.fields?.factor, width: source?.width, height: source?.height,
+      source_duration: source?.duration ?? (refVideos.length ? refSeconds : undefined), min_pixels: m.params.min_pixels, options } }
   }
   // music, sounds and what follows from them: their own request
   if (m.role !== 'speech') return audioRequest(tool, spec, m, options)
@@ -1258,7 +1261,7 @@ function elevenAudio(spec, m, p, probing) {
   // a transcript, or the words given timed (forced alignment): a video sends its sound alone
   const clip = files('clip')[0], text = words('text')
   const keyterms = words('keyterms').split(',').map(x => x.trim()).filter(k => k && k.length < 50 && k.split(/\s+/).length <= 5)
-  return go(text ? 'align' : 'transcribe', { file: clip && !probing ? soundPart(clip) : clip, text: text || undefined, keyterms }, { seconds: clip ? probe(clip).duration : 0, align: !!text })
+  return go(text ? 'align' : 'transcribe', { file: clip && !probing ? soundPart(clip) : clip, text: text || undefined, keyterms }, { seconds: clip ? probe(clip).duration : 0, align: !!text, keyterms: !text && keyterms.length > 0 })
 }
 
 // ElevenLabs' estimate from eleven.mjs (the one place these rates live): credits
@@ -1352,7 +1355,7 @@ async function plan(spec) {
   if (tool.provider === 'elevenlabs') {
     if (probing && !spec.inputs?.clip?.length) return { tool, prompt: '', provider: 'elevenlabs', model: tool.id, estimate: { amount: null, unit: 'credits', known: false, detail: 'per minute of the clip' } }
     const argv = elevenArgs(tool, spec)
-    return { tool, prompt: '', provider: 'elevenlabs', model: { dub: argv[argv.indexOf('--model') + 1], isolate: 'voice_isolator' }[argv[0]] ?? 'eleven_multilingual_sts_v2', argv, estimate: elevenEstimate(argv) }
+    return { tool, prompt: '', provider: 'elevenlabs', model: { dub: argv[argv.indexOf('--model') + 1], isolate: 'voice_isolator' }[argv[0]] ?? 'eleven_voice_changer_v2', argv, estimate: elevenEstimate(argv) }
   }
   if (!prompt && !probing && tool.template && !['upscale'].includes(tool.id) && !spec.params?.dialogue?.length && !spec.params?.shots?.length && !spec.params?.draft_of) throw userError('write a prompt (--prompt "…"), or fill the tool\'s fields (--field key=value)')
   // the user's words are optional beside a tool's own prompt, the whole prompt of Custom and Custom edit

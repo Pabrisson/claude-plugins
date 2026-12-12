@@ -36,7 +36,7 @@ const list = () => JSON.parse(fs.readFileSync(process.env.MEDIA_GENERATOR_MODELS
 
 const CATALOG = () => process.env.MEDIA_GENERATOR_CATALOG ?? path.join(os.homedir(), '.cache/media-generator/openrouter-catalog.json')
 const DAY = 864e5
-const RES = ['360p', '432p', '480p', '540p', '720p', '768p', '1080p', '1440p', '512', '768', '1K', '1.5K', '2K', '4K']
+const RES = ['360p', '432p', '480p', '540p', '720p', '768p', '1080p', '1440p', '512', '768', '1K', '1.5K', '2K', '2.5K', '3.5K', '4K', '8K']
 const byRes = l => (l?.length ? l.filter(r => RES.includes(r)).toSorted((a, b) => RES.indexOf(a) - RES.indexOf(b)) : null)
 const ratio = r => (r === 'auto' ? Infinity : r.split(':').reduce((a, b) => a / b))
 const byRatio = l => (l?.length ? l.toSorted((a, b) => ratio(a) - ratio(b)) : null)
@@ -62,7 +62,7 @@ const NORMALIZE = {
   video: m => ({ id: m.id, ...named(m), role: m.upscale_factor ? 'upscale' : m.supported_durations?.length ? 'generate' : 'edit',
     resolutions: byRes(m.supported_resolutions), aspect_ratios: byRatio(m.supported_aspect_ratios), durations: m.supported_durations?.toSorted((a, b) => a - b) ?? null,
     frames: m.supported_frame_images ?? [], references: null, sound: !!m.generate_audio, seed: !!m.seed,
-    upscale: m.upscale_factor ? { ...m.upscale_factor, creativity: !!m.creativity } : null, min_pixels: null,
+    upscale: m.upscale_factor ? { ...m.upscale_factor, creativity: !!m.creativity } : null, min_pixels: null, ...(m.supported_tasks?.length ? { tasks: m.supported_tasks } : {}),
     pricing: Object.fromEntries(Object.entries(m.pricing_skus ?? {}).map(([k, v]) => [k, Number(v)])) ,
     // its provider's own settings the engine knows (allowed_passthrough_parameters), sent under its slug
     options: (m.allowed_passthrough_parameters ?? []).filter(k => OPTIONS[k] && !SKIP[k]), slug: m.slug ?? null }),
@@ -150,7 +150,7 @@ export default {
       params: kind === 'image'
         ? { resolution: m.resolutions, aspect_ratio: m.aspect_ratios, n: { min: 1, max: m.max_images }, references: m.references, seed: m.seed, quality: m.quality, background: m.background, options: resolveOptions(m.options) }
         : kind === 'video'
-          ? { resolution: m.resolutions, aspect_ratio: m.aspect_ratios, duration: m.durations, frames: m.frames, references: m.references, audio: m.sound, seed: m.seed, creativity: !!m.upscale?.creativity, factor: !!m.upscale, min_pixels: m.min_pixels, options: resolveOptions(m.options) }
+          ? { resolution: m.resolutions, aspect_ratio: m.aspect_ratios, duration: m.durations, frames: m.frames, references: m.references, audio: m.sound, seed: m.seed, creativity: !!m.upscale?.creativity, factor: !!m.upscale, min_pixels: m.min_pixels, tasks: m.tasks ?? null, options: resolveOptions(m.options) }
           // a voice (ElevenLabs' with their samples), or a song (Lyria)
           : { voices: m.voices ?? null, voice_info: voiceInfo(m.voices), seed: !!m.seed, options: resolveOptions(m.options) },
       pricing: kind === 'image' ? m.pricing.map(pricing => ({ pricing })) : m.pricing,
@@ -175,14 +175,17 @@ export default {
   // videos are jobs: the id to poll (and to continue with previous_job_id)
   async video({ model, prompt, frames = {}, refs = [], keyframes, options, ...params }) {
     // the provider's own settings and Aleph's keyframes go under its slug (GET /models/<id>/endpoints: its tag)
-    const entry = [...list().video, ...(catalog?.video ?? [])].find(m => m.id === model), slug = entry?.slug ?? 'runway', own = { ...options, ...(keyframes ? { keyframes } : {}) }
+    const entry = [...list().video, ...(catalog?.video ?? [])].find(m => m.id === model), slug = entry?.slug ?? 'runway'
+    // an option of OpenRouter's own request (FLUX 3.1 Video's quality) goes at its top level, the provider's under its slug
+    const top = new Set((entry?.options ?? []).filter(o => o.top).map(o => o.key)), first = Object.fromEntries(Object.entries(options ?? {}).filter(([k]) => top.has(k)))
+    const own = { ...Object.fromEntries(Object.entries(options ?? {}).filter(([k]) => !top.has(k))), ...(keyframes ? { keyframes } : {}) }
     // a model that takes its sound as its provider's own parameter (Wan 2.7's audio: OpenRouter refuses it as a
     // reference, 2026-10-31)
     const sound = entry?.audio_param && refs.find(r => r.kind === 'audio')
     if (sound) own[entry.audio_param] = sound.url
     const frame_images = Object.entries(frames).filter(([, url]) => url).map(([frame_type, url]) => ({ type: 'image_url', image_url: { url }, frame_type }))
     const input_references = refs.filter(r => r !== sound).map(({ kind, url }) => ({ type: `${kind}_url`, [`${kind}_url`]: { url } }))
-    const body = { model, ...(prompt ? { prompt } : {}), ...params, ...(frame_images.length ? { frame_images } : {}), ...(input_references.length ? { input_references } : {}),
+    const body = { model, ...(prompt ? { prompt } : {}), ...params, ...first, ...(frame_images.length ? { frame_images } : {}), ...(input_references.length ? { input_references } : {}),
       // a provider's own parameters (GET /videos/models: allowed_passthrough_parameters) go under its slug: Aleph 2's
       // keyframes reach Runway only there (at the top level they were dropped, 2026-10-31)
       ...(Object.keys(own).length ? { provider: { options: { [slug]: { parameters: own } } } } : {}) }
