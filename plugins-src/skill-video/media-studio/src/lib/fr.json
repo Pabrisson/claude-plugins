@@ -225,7 +225,7 @@
   "Confirm": "Valider",
   "Continue the shot": "Continuer le plan",
   "cool white": "blanc froid",
-  "Copies a prompt to paste in your agent: the agent reads the docs and price lists of every model of both routers, Kie.ai and OpenRouter (the ones their catalogs add first), and of ElevenLabs, checks what each one takes (reference images, omni references, video edits, avatars, shots, keyframes, elements, voices…), every option of its API and every rule of its price, wires what is missing into the model lists, their options, their estimates and the tools that fit, then runs the tests and rebuilds this dashboard. Nothing is generated, nothing is spent.": "Copie un prompt à coller dans votre agent : l'agent lit la documentation et les grilles tarifaires de chaque modèle des deux routeurs, Kie.ai et OpenRouter (d'abord ceux que leurs catalogues ajoutent), et d'ElevenLabs, vérifie ce que chacun accepte (images de référence, références omni, modifications vidéo, avatars, plans, images clés, éléments, voix…), chaque option de son API et chaque règle de son prix, câble ce qui manque dans les listes de modèles, leurs options, leurs estimations et les outils qui conviennent, puis lance les tests et reconstruit ce dashboard. Rien n'est généré, rien n'est dépensé.",
+  "Copies a prompt to paste in your agent: the agent reads the docs and price lists of every model of both routers, Kie.ai and OpenRouter (the ones their catalogs add first), and of ElevenLabs, checks what each one takes (reference images, omni references, video edits, avatars, shots, keyframes, elements, voices…), every option of its API and every rule of its price, wires what is missing into the model lists, their options, their estimates, their logos and the tools that fit, reviews each tool's recommended models against Artificial Analysis' leaderboards, then runs the tests and rebuilds this dashboard. Nothing is generated, nothing is spent.": "Copie un prompt à coller dans votre agent : l'agent lit la documentation et les grilles tarifaires de chaque modèle des deux routeurs, Kie.ai et OpenRouter (d'abord ceux que leurs catalogues ajoutent), et d'ElevenLabs, vérifie ce que chacun accepte (images de référence, références omni, modifications vidéo, avatars, plans, images clés, éléments, voix…), chaque option de son API et chaque règle de son prix, câble ce qui manque dans les listes de modèles, leurs options, leurs estimations, leurs logos et les outils qui conviennent, revoit les modèles recommandés de chaque outil d'après les classements d'Artificial Analysis, puis lance les tests et reconstruit ce dashboard. Rien n'est généré, rien n'est dépensé.",
   "Copies a request for the agent: it writes the words and saves the style": "Copie une demande pour l'agent : il écrit les mots et enregistre le style",
   "Copies a request for the agent: it writes the words, makes the sheets if needed and saves the element": "Copie une demande pour l'agent : il écrit les mots, crée les planches si besoin et enregistre l'élément",
   "Copies the exact edit for video-editor: every clip's times, file and sound": "Copie le montage exact pour video-editor : les temps, le fichier et le son de chaque clip",
@@ -1348,5 +1348,16 @@
   "{w} × {h} · {more} % more picture": "{w} × {h} · {more} % d'image en plus",
   "↑↓ to pick": "↑↓ pour choisir",
   "↵ or Tab to cite": "↵ ou Tab pour citer",
-  "≈ {n} ElevenLabs credits": "≈ {n} crédits ElevenLabs"
+  "≈ {n} ElevenLabs credits": "≈ {n} crédits ElevenLabs",
+  "Reference video": "Vidéo de référence",
+  "Nothing found on this picture: paint the area": "Rien de trouvé sur cette image : peignez la zone",
+  "Person {n}": "Personne {n}",
+  "No person found in this photo: OmniHuman will not take it": "Aucune personne trouvée sur cette photo : OmniHuman ne la prendra pas",
+  "Grok's Segment Map on Kie, free": "Segment Map de Grok sur Kie, gratuit",
+  "OmniHuman's detection on Kie, free": "La détection d'OmniHuman sur Kie, gratuite",
+  "Detect objects": "Détecter les objets",
+  "Detect people": "Détecter les personnes",
+  "Paint with:": "Peindre avec :",
+  "Who speaks:": "Qui parle :",
+  "Paint over who speaks, or find the people in the photo and pick them.": "Peignez qui parle, ou trouvez les personnes sur la photo et choisissez-les."
 }

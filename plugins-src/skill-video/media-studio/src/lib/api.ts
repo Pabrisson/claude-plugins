@@ -20,6 +20,10 @@ export type Input = {
   when?: Record<string, string>
   // how many files it takes, when exactly so many (Mashup's two songs)
   count?: number
+  // a mask kept as its black and white area, not the painted picture (OmniHuman's who speaks), and what the paint
+  // dialog can find on the picture to paint with (Grok's objects, OmniHuman's people: Kie's free helpers)
+  bw?: boolean
+  detect?: "objects" | "people"
 }
 // an option: its value, or the value with what the dashboard shows of it (a preset light carries its lights, a style
 // the palette of its card, a References sheet its ratio)
@@ -73,6 +77,8 @@ export type Tool = {
   inputs: Input[]
   fields: Field[]
   template: string
+  // its words when the model takes the painted area as a mask apart (Inpaint on Nano Banana 3, Qwen 2.1, GPT Image 2.6)
+  mask_template?: string
   models?: string[]
   // other models it runs on, not recommended: a restricted tool's « Other models »
   also?: string[]
@@ -161,9 +167,17 @@ export type Model = {
     prompt?: boolean
     // its frames made from a sound's length (Wan 2.2 Speech to Video)
     audio_frames?: { fps: number; min: number; max: number; step: number } | null
+    // (Kie) the painted area as a mask apart: its colors, with one image only (Qwen), its only way (Ideogram V3 Edit),
+    // not in some formats (GPT Image's GIF and SVG); a reference video (Nano Banana 3); Grok's segments; Gemini Omni
+    // 1.2's own Extend; OmniHuman's detection of who is in a photo
+    mask?: { color: string; alone: boolean; required: boolean; not: Record<string, string[]> | null } | null
+    video_ref?: boolean
+    segments?: boolean
+    extend?: { resolutions: string[]; durations: number[]; references: number } | null
+    detect?: boolean
   }
 }
-export type OptionValue = string | number | { value: string | number; label: string; icon?: string }
+export type OptionValue = string | number | { value: string | number; label: string; icon?: string; text_only?: boolean }
 export type ModelOption = {
   key: string
   label: string
@@ -174,7 +188,10 @@ export type ModelOption = {
   values?: OptionValue[]
   default?: string | number | boolean | null
   hint?: string
-  // only while the tool's fields have these values (Eleven Music's Length in Describe)
+  // shown after a slider's value (« ms »)
+  unit?: string
+  // only while the tool's fields, or the model's other options, have these values (Eleven Music's Length in Describe,
+  // GPT Image 2.6's GIF frames)
   when?: Record<string, string>
 }
 // a dialogue's line: its voice (an ElevenLabs id or @name of the Library, a Gemini voice) and its words
@@ -418,6 +435,9 @@ export const api = {
     }),
   frame: (path: string, last = false, t?: number) =>
     post<{ path: string }>("/api/frame", { path, last, t }),
+  // Kie's free helpers on a picture of the folder: Grok's segments (Detect objects), OmniHuman's people (Detect people)
+  segments: (path: string) => post<{ task_id: string; segments: { index: number; name: string; path: string }[] }>("/api/segments", { path }),
+  people: (path: string) => post<{ person: boolean; masks: { path: string; shown: string }[] }>("/api/people", { path }),
   cut: (path: string, start: number, end: number, crop?: { x: number; y: number; w: number; h: number }) =>
     post<{ path: string }>("/api/cut", { path, start, end, crop }),
   import: (path: string) => post<{ id: string; kind: Kind }>("/api/import", { path }),

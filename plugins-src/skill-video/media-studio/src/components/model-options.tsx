@@ -50,7 +50,11 @@ export function ModelOptions({ options, value, onChange }: { options: ModelOptio
               <Label hint={own(o.hint)} stacked>{own(o.label)}</Label>
               <div className="flex items-center gap-3">
                 <Slider min={o.min} max={o.max} step={o.step ?? 0.05} value={[Number(v ?? o.min ?? 0)]} onValueChange={([x]) => put(o, +x.toFixed(2))} aria-label={own(o.label)} />
-                <span className="w-10 text-right text-sm tabular-nums">{Number(v ?? 0).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                {/* (whole steps without decimals: GIF frames, milliseconds) */}
+                <span className="min-w-10 text-right text-sm whitespace-nowrap tabular-nums">
+                  {Number(v ?? 0).toLocaleString(locale(), { minimumFractionDigits: (o.step ?? 0.05) >= 1 ? 0 : 2, maximumFractionDigits: (o.step ?? 0.05) >= 1 ? 0 : 2 })}
+                  {o.unit ?? ""}
+                </span>
               </div>
             </div>
           )

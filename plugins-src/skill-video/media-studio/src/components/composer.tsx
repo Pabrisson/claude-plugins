@@ -39,6 +39,7 @@ import {
   type Line,
   type Shot,
   type Model,
+  type ModelOption,
   type Place,
   type Spec,
   type State,
@@ -112,8 +113,9 @@ export function modelsFor(tool: Tool, kind: Kind, models: Model[]) {
     kind === "video"
       ? m.role === "generate" && (tool.id !== "extend" || (m.params.frames?.length ?? 0) > 0)
       : kind === "image"
-        ? // a create tool takes the models that make an image from words (an upscaler or a cut-out needs one), an edit tool those that take one
-          (tool.mode === "create" ? m.role !== "edit" : m.role !== "create") && can(m)
+        ? // a create tool takes the models that make an image from words (an upscaler or a cut-out needs one), an edit tool those that take one;
+          // a model that only changes a painted area (Ideogram V3 Edit) only where one is painted (Inpaint)
+          (tool.mode === "create" ? m.role !== "edit" : m.role !== "create") && can(m) && (!m.params.mask?.required || !!tool.mask_template)
         : m.role === "speech"
   return { recommended, others: [...also, ...models.filter((m) => ok(m) && !recommended.includes(m) && !also.includes(m))] }
 }
@@ -198,10 +200,11 @@ export function Composer({
   // Seedance 2.5's final, made from a draft
   const draftOf = kind === "video" && mp?.draft ? (value.params.draft_of as string | undefined) : undefined
   // the model's own inputs, among the tool's right after its first frame (the photo of a talking avatar): OmniHuman's
-  // mask of who speaks on the photo
+  // mask of who speaks on the photo (its people found on it by Kie, free); an image's reference video (Nano Banana 3)
   const framedTool = tool.inputs.some((i) => i.key === "first_frame")
-  const modelInputs: InputT[] = !framedTool ? [] : [
-    ...(tool.id === "talking-avatar" && mp?.masks ? [{ key: "speaker_masks", kind: "mask" as const, label: t("Who speaks"), optional: true }] : []),
+  const modelInputs: InputT[] = [
+    ...(framedTool && tool.id === "talking-avatar" && mp?.masks ? [{ key: "speaker_masks", kind: "mask" as const, label: t("Who speaks"), optional: true, bw: true, detect: mp.detect ? ("people" as const) : undefined }] : []),
+    ...(kind === "image" && tool.id === "free" && mp?.video_ref ? [{ key: "video_ref", kind: "video" as const, label: t("Reference video"), optional: true }] : []),
   ]
   // a model with middle frames (Kling 4.0, Grok): its first, middle and last frames in one strip, in order
   const strip = kind === "video" && framedTool && !!mp?.mid_frames
@@ -219,7 +222,14 @@ export function Composer({
     ...((mp?.audios ?? 0) > 0 ? [{ key: "ref_audios", kind: "audio" as const, label: t("Sounds"), optional: true, multiple: true }] : []),
     ...((mp?.named_voices ?? 0) > 0 ? [{ key: "ref_voices", kind: "audio" as const, label: t("Voices"), optional: true, multiple: true }] : []),
   ]
-  const slotTool = { ...tool, inputs: [...(first < 0 ? toolInputs : [...toolInputs.slice(0, first + 1), ...modelInputs, ...toolInputs.slice(first + 1)]), ...refInputs] }
+  // the inputs, and Grok's segments picked in the paint dialog with them (the area: Detect objects on Kie, free)
+  const onInputs = (inputs: Record<string, string[]>, extra?: { segments: { task_id: string; indexes: number[] } | null }) => {
+    if (!extra) return set({ inputs })
+    const { segments: _, ...params } = value.params
+    set({ inputs, params: extra.segments ? { ...params, segments: extra.segments } : params })
+  }
+  const objects = kind === "image" && state.settings.router.active === "kie"
+  const slotTool = { ...tool, inputs: [...(first < 0 ? [...toolInputs, ...modelInputs] : [...toolInputs.slice(0, first + 1), ...modelInputs, ...toolInputs.slice(first + 1)]), ...refInputs] }
   // the words and the prompt, unless the model takes none (Volcengine's lip sync)
   const words = !!tool.template && mp?.prompt !== false
   // Lip sync on a talking head: from the frame of the video at this second
@@ -227,7 +237,12 @@ export function Composer({
   // Aleph 2 on a tool with a keyframe recipe: the keyframe made from this video (kept with its time), sent with it
   const keyframing = kind === "video" && !!tool.keyframe && model?.model === "runway/aleph-2"
   const keyframe = keyframing && value.params.keyframe_video === value.inputs.video?.[0] ? value.inputs.keyframe?.[0] : undefined
-  const promptTool = keyframe ? { ...tool, template: tool.keyframe!.apply } : tool
+  // the painted area sent apart as a mask (Nano Banana 3, Qwen 2.1 with one image, GPT Image 2.6 but in GIF or SVG,
+  // Ideogram V3 Edit), or Grok's segments picked: the tool's words without the paint, as the engine sends them
+  const asked = (value.params.options ?? {}) as Record<string, unknown>
+  const masked = kind === "image" && !!tool.mask_template && ((!!mp?.segments && !!value.params.segments) || (!!mp?.mask && !!value.inputs.matte?.length
+    && !(mp.mask.alone && value.inputs.references?.length) && !Object.entries(mp.mask.not ?? {}).some(([k, vs]) => vs.includes(String(asked[k] ?? "")))))
+  const promptTool = keyframe ? { ...tool, template: tool.keyframe!.apply } : masked ? { ...tool, template: tool.mask_template!, inputs: tool.inputs.filter((i) => i.kind !== "mask") } : tool
 
   // the prompt sent: the tool's template filled with its fields and the user's words, or the agent's prompt (a draft)
   // with the user's words after it
@@ -276,16 +291,25 @@ export function Composer({
 
   // a keyframe and its time go only with Aleph 2 and the video they were made from
   // (a model's own inputs and editors go only with a model that has them)
-  const ownInputs = Object.fromEntries(Object.entries(value.inputs).filter(([k]) => k !== "keyframe" && shown(tool.inputs.find((i) => i.key === k)?.when) && (!["mid_frames", "speaker_masks", "ref_videos", "ref_audios", "ref_voices"].includes(k) || [...modelInputs, ...refInputs].some((i) => i.key === k) || (k === "mid_frames" && strip))))
+  const ownInputs = Object.fromEntries(Object.entries(value.inputs).filter(([k]) => k !== "keyframe" && shown(tool.inputs.find((i) => i.key === k)?.when) && (!["mid_frames", "speaker_masks", "video_ref", "ref_videos", "ref_audios", "ref_voices"].includes(k) || [...modelInputs, ...refInputs].some((i) => i.key === k) || (k === "mid_frames" && strip))))
   const ownParams = Object.fromEntries(Object.entries(value.params).filter(([k]) => k !== "keyframe_video" && (k !== "frame" || lipFrame) && (k !== "dialogue" || !!dialogue) && (k !== "shots" || !!shots)
-    && (k !== "mid_times" || !!mp?.mid_frames?.timed) && (k !== "draft_of" || !!draftOf) && (k !== "lines" || speaks) && (k !== "voice_names" || refInputs.some((i) => i.key === "ref_voices"))))
-  // a model's options only in the mode they go with (Eleven Music's Length in Describe): the others hidden, not sent
+    && (k !== "mid_times" || !!mp?.mid_frames?.timed) && (k !== "draft_of" || !!draftOf) && (k !== "lines" || speaks) && (k !== "voice_names" || refInputs.some((i) => i.key === "ref_voices"))
+    && (k !== "segments" || (!!mp?.segments && !!tool.mask_template))))
+  // a model's options only in the mode they go with (Eleven Music's Length in Describe), or with another option's value
+  // (GPT Image 2.6's GIF frames with its GIF): the others hidden, not sent
+  const optionShown = (o: ModelOption) =>
+    !o.when ||
+    Object.entries(o.when).every(([k, v]) => {
+      if (tool.fields.some((f) => f.key === k)) return shown({ [k]: v })
+      const other = model?.params.options?.find((x) => x.key === k)
+      return !other || String(asked[k] ?? other.default ?? "") === v
+    })
   const shownModel = useMemo(
-    () => (model?.params.options?.some((o) => o.when) ? { ...model, params: { ...model.params, options: model.params.options.filter((o) => shown(o.when)) } } : model),
+    () => (model?.params.options?.some((o) => o.when) ? { ...model, params: { ...model.params, options: model.params.options.filter(optionShown) } } : model),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [model, value.fields]
+    [model, value.fields, value.params.options]
   )
-  const hiddenOptions = (model?.params.options ?? []).filter((o) => !shown(o.when)).map((o) => o.key)
+  const hiddenOptions = (model?.params.options ?? []).filter((o) => !optionShown(o)).map((o) => o.key)
   if (hiddenOptions.length && ownParams.options) ownParams.options = Object.fromEntries(Object.entries(ownParams.options as Record<string, unknown>).filter(([k]) => !hiddenOptions.includes(k)))
   // a field of another mode stays here, not sent; ElevenLabs sings in no singer of the Library, takes no Suno split
   const sentFields = Object.fromEntries(
@@ -642,7 +666,7 @@ export function Composer({
           onPick={(t) => onChange({ ...blank(kind, t.id), batch: value.batch, inputs: Object.fromEntries(Object.entries(value.inputs).filter(([k]) => t.inputs.some((i) => i.key === k))) })}
         />
 
-        {!words && <InputSlots tool={slotTool} value={value.inputs} onChange={(inputs) => set({ inputs })} home={state.home} media={state.media} limits={limits} none={framed ? t("Not with a frame") : undefined} fields={value.fields} onField={(k, v) => set({ fields: { ...value.fields, [k]: v }, raw: false })} />}
+        {!words && <InputSlots tool={slotTool} value={value.inputs} onChange={onInputs} detectObjects={objects} home={state.home} media={state.media} limits={limits} none={framed ? t("Not with a frame") : undefined} fields={value.fields} onField={(k, v) => set({ fields: { ...value.fields, [k]: v }, raw: false })} />}
 
         {tool.presets && <Setups tool={tool} fields={value.fields} onPick={(fields) => set({ fields: { ...value.fields, ...fields }, raw: false })} />}
 
@@ -784,7 +808,7 @@ export function Composer({
         {shots && mp?.shots && <ShotsEditor shots={shots} onChange={(s) => set({ params: { ...value.params, shots: s } })} max={mp.shots.max} each={mp.shots.each} lengths={shotLengths} />}
         {/* with shots, the tool's files stay: its frames and references */}
         {shots && slotTool.inputs.length > 0 && (
-          <InputSlots tool={slotTool} value={value.inputs} onChange={(inputs) => set({ inputs })} home={state.home} media={state.media} limits={slotLimits} none={framed ? t("Not with a frame") : undefined} fields={value.fields} onField={(k, v) => set({ fields: { ...value.fields, [k]: v }, raw: false })} />
+          <InputSlots tool={slotTool} value={value.inputs} onChange={onInputs} detectObjects={objects} home={state.home} media={state.media} limits={slotLimits} none={framed ? t("Not with a frame") : undefined} fields={value.fields} onField={(k, v) => set({ fields: { ...value.fields, [k]: v }, raw: false })} />
         )}
         {draftOf && (
           <div className="flex items-center gap-2 rounded-lg border bg-muted px-3 py-2 text-sm">
@@ -861,7 +885,7 @@ export function Composer({
                   )}
                   {slotTool.inputs.length > 0 && (
                     <InputGroupAddon align="block-end" className={cn("px-3 pt-3 pb-3 font-normal", takesWords && "border-t")}>
-                      <InputSlots tool={slotTool} value={value.inputs} onChange={(inputs) => set({ inputs })} home={state.home} media={state.media} label={false} limits={slotLimits} none={framed ? t("Not with a frame") : undefined} fields={value.fields} onField={(k, v) => set({ fields: { ...value.fields, [k]: v }, raw: false })} />
+                      <InputSlots tool={slotTool} value={value.inputs} onChange={onInputs} detectObjects={objects} home={state.home} media={state.media} label={false} limits={slotLimits} none={framed ? t("Not with a frame") : undefined} fields={value.fields} onField={(k, v) => set({ fields: { ...value.fields, [k]: v }, raw: false })} />
                     </InputGroupAddon>
                   )}
                 </InputGroup>

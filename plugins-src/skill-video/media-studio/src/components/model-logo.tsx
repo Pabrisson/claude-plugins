@@ -11,6 +11,8 @@ import happyhorse from "@lobehub/icons-static-svg/icons/happyhorse.svg?raw"
 import ideogram from "@lobehub/icons-static-svg/icons/ideogram.svg?raw"
 import kling from "@lobehub/icons-static-svg/icons/kling-color.svg?raw"
 import krea from "@lobehub/icons-static-svg/icons/krea.svg?raw"
+import lightricks from "@lobehub/icons-static-svg/icons/lightricks.svg?raw"
+import longcat from "@lobehub/icons-static-svg/icons/longcat-color.svg?raw"
 import meta from "@lobehub/icons-static-svg/icons/meta-color.svg?raw"
 import microsoft from "@lobehub/icons-static-svg/icons/microsoft-color.svg?raw"
 import minimax from "@lobehub/icons-static-svg/icons/minimax-color.svg?raw"
@@ -30,7 +32,7 @@ import xai from "@lobehub/icons-static-svg/icons/xai.svg?raw"
 // the labs' marks (LobeHub's icons, MIT), by the model id's prefix; the one-color ones take the text's color
 const LOGOS: Record<string, string> = {
   alibaba, assemblyai, "black-forest-labs": bfl, bytedance, "bytedance-seed": bytedance, elevenlabs, "fish-audio": fishaudio, google, happyhorse, ideogram,
-  kwaivgi: kling, krea, meta, microsoft, minimax, mistralai: mistral, openai, pixverse, qwen, recraft, runway, suno, tencent, topaz, vidu, volcengine, "x-ai": xai,
+  kwaivgi: kling, krea, lightricks, longcat, meta, microsoft, minimax, mistralai: mistral, openai, pixverse, qwen, recraft, runway, suno, tencent, topaz, vidu, volcengine, "x-ai": xai,
   // a lab's brands, as Kie's catalog names its models (wan/2-7-image, hailuo/02-…, gpt-image-2-text-to-image)
   wan: alibaba, "z-image": alibaba, seedream: bytedance, omnihuman: bytedance, hailuo: minimax, "gpt-image": openai, "nano-banana": google, gemini: google,
   flux: bfl, kling, "grok-imagine": xai,

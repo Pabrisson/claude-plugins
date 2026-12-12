@@ -49,7 +49,7 @@ const { values: opt, positionals: [cmd, ...args] } = parseArgs({
     tool: { type: 'string', short: 't' }, model: { type: 'string', short: 'm' }, prompt: { type: 'string' }, raw: { type: 'boolean' },
     in: { type: 'string', multiple: true }, field: { type: 'string', multiple: true },
     n: { type: 'string' }, batch: { type: 'string' }, duration: { type: 'string' }, ratio: { type: 'string' }, resolution: { type: 'string' },
-    quality: { type: 'string' }, sound: { type: 'string' }, seed: { type: 'string' }, voice: { type: 'string' }, option: { type: 'string', multiple: true }, line: { type: 'string', multiple: true }, shot: { type: 'string', multiple: true }, say: { type: 'string', multiple: true }, 'from-draft': { type: 'string' },
+    quality: { type: 'string' }, sound: { type: 'string' }, seed: { type: 'string' }, voice: { type: 'string' }, option: { type: 'string', multiple: true }, line: { type: 'string', multiple: true }, shot: { type: 'string', multiple: true }, say: { type: 'string', multiple: true }, 'from-draft': { type: 'string' }, segments: { type: 'string' },
     spend: { type: 'string' }, 'accept-unknown': { type: 'boolean' }, force: { type: 'boolean' }, estimate: { type: 'boolean' },
     search: { type: 'string' }, json: { type: 'boolean' }, open: { type: 'boolean' }, space: { type: 'string' }, words: { type: 'string' }, for: { type: 'string' },
     type: { type: 'string' }, colors: { type: 'string' }, font: { type: 'string' }, workspace: { type: 'string' }, frame: { type: 'string' }, 'keyframe-model': { type: 'string' }, start: { type: 'string' }, end: { type: 'string' }, language: { type: 'string' }, verify: { type: 'string' }, from: { type: 'string', multiple: true }, drop: { type: 'string', multiple: true }, refresh: { type: 'boolean' }, take: { type: 'string' }, out: { type: 'string' },
@@ -224,7 +224,8 @@ function fitting(tool, kind, all) {
   if (kind === 'video' && (tool.mode === 'edit' ? tool.id !== 'extend' : rec.length > 0 && rec.every(m => m.role !== 'generate'))) return [...rec, ...also]
   if (kind === 'audio' && tool.id !== 'voice') return [...rec, ...also]
   const p = tool.params ?? {}, can = m => (!p.background || (m.params.background ?? []).includes(String(p.background))) && (!p.resolution || (m.params.resolution ?? []).includes(String(p.resolution)))
-  const ok = m => (kind === 'video' ? m.role === 'generate' && (tool.id !== 'extend' || (m.params.frames?.length ?? 0) > 0) : kind === 'image' ? (tool.mode === 'create' ? m.role !== 'edit' : m.role !== 'create') && can(m) : m.role === 'speech')
+  // (a model that only changes a painted area, Ideogram V3 Edit, only where one is painted: Inpaint)
+  const ok = m => (kind === 'video' ? m.role === 'generate' && (tool.id !== 'extend' || (m.params.frames?.length ?? 0) > 0) : kind === 'image' ? (tool.mode === 'create' ? m.role !== 'edit' : m.role !== 'create') && can(m) && (!m.params.mask?.required || !!tool.mask_template) : m.role === 'speech')
   return [...rec, ...also, ...all.filter(m => ok(m) && !rec.includes(m) && !also.includes(m))]
 }
 // the user's default model for a tool, as the dashboard picks it: the first set whose model the tool takes
@@ -708,6 +709,19 @@ function atLeast(file, pixels) {
   return out
 }
 
+// the painted area (the matte: white where painted) as a model takes it, at its image's size: white there (Nano Banana 3,
+// Qwen), black there (Ideogram), or clear there on black (GPT Image, OpenAI's rule)
+function maskFile(color, matte, image) {
+  const { width: w, height: h } = probe(image), fit = `scale=${w}:${h},format=gray`
+  const out = at('.cache', `mask-${createHash('sha1').update(JSON.stringify([matte, fs.statSync(matte).mtimeMs, color, w, h])).digest('hex').slice(0, 12)}.png`)
+  if (fs.existsSync(out)) return out
+  fs.mkdirSync(path.dirname(out), { recursive: true })
+  ffmpeg(color === 'alpha'
+    ? ['-f', 'lavfi', '-i', `color=black:s=${w}x${h}`, '-i', matte, '-filter_complex', `[1:v]${fit},negate[a];[0:v][a]alphamerge,format=rgba`, '-frames:v', '1', out]
+    : ['-i', matte, '-vf', color === 'black' ? `${fit},negate` : fit, '-frames:v', '1', out])
+  return out
+}
+
 // expand's canvas: the image with margins (top, right, bottom, left: a share of its height or width, the frame up to 3
 // times the image each way) in flat gray, at most 2048 px on its long side
 function expandCanvas(file, fields) {
@@ -739,7 +753,15 @@ function routerRequest(kind, tool, spec, m, prompt, refsFromMentions) {
   // the model's own settings (its Options), checked; sent only when some are asked
   const options = optionValues(m, p.options), own = Object.keys(options).length ? { options } : {}
   if (kind === 'image') {
-    const refs = [...tool.inputs.filter(i => i.kind !== 'matte').flatMap(i => files(i.key)), ...refsFromMentions]
+    const refs = [...tool.inputs.filter(i => i.kind !== 'matte' && i.kind !== 'video').flatMap(i => files(i.key)), ...refsFromMentions]
+    // the painted area apart (its model's colors), or Grok's segments by their numbers; a reference video, a file or a link
+    const segments = tool.masked && m.params.segments ? p.segments : undefined
+    const mask = tool.masked && !segments ? maskFile(m.params.mask.color, files('matte')[0], files('image')[0]) : undefined
+    // (a link, YouTube's, is its option video_url)
+    const videoRef = files('video_ref')[0]
+    if (videoRef && !m.params.video_ref) throw userError(`${m.name} takes no reference video: Nano Banana 3 on Kie does`)
+    if (videoRef && options.video_url) throw userError('one reference video: its file or its link (--option video_url), not both')
+    if ((videoRef || options.video_url) && mask) throw userError(`${m.name} takes a reference video or a painted area, not both`)
     const params = clean({
       n: m.params.n ? Math.min(Math.max(+p.n || 1, m.params.n.min ?? 1), m.params.n.max ?? 1) : undefined,
       resolution: pick(m.params.resolution, p.resolution, '2K', '1K'),
@@ -750,7 +772,8 @@ function routerRequest(kind, tool, spec, m, prompt, refsFromMentions) {
     })
     if (refs.length > (m.params.references ?? 0)) throw userError(`${m.name} takes ${m.params.references ?? 0} reference images, this asks for ${refs.length}`)
     const size = f => { try { const s = probe(f); return [s.width, s.height] } catch { return [] } }
-    return { send: { model: m.model, prompt, refs: refs.map(dataUrl), ...params, ...own }, estimate: { n: params.n, resolution: params.resolution, quality: params.quality, ratio: params.aspect_ratio, text: prompt?.length, refs: refs.length, sizes: refs.map(size), options } }
+    return { send: { model: m.model, prompt, refs: segments ? [] : refs.map(dataUrl), ...params, ...own, ...clean({ mask: mask && dataUrl(mask), video_ref: videoRef, segments }) },
+      estimate: { n: params.n, resolution: params.resolution, quality: params.quality, ratio: params.aspect_ratio, text: prompt?.length, refs: refs.length, sizes: refs.map(size), options, ...(segments ? { segments: true } : {}) } }
   }
   if (kind === 'video') {
     if (p.draft_of) return draftFinal(m, p, own)
@@ -869,6 +892,69 @@ function sunoOf(file, voices = false) {
       }
   return null
 }
+// a video a Kie model made (or its Extend made), found by its file: its task, which Gemini Omni 1.2's Extend continues
+function kieTaskOf(file, model) {
+  const ok = j => j?.provider === 'kie' && j.model === model && j.status === 'done' && j.job?.id
+  const dir = path.dirname(path.resolve(file)), id = path.basename(dir)
+  if (path.dirname(dir) === at('media') && fs.existsSync(path.join(dir, 'job.json'))) {
+    const j = readJob(id)
+    if (ok(j)) return j.job.id
+  }
+  const size = fs.statSync(file).size, hash = f => createHash('sha1').update(fs.readFileSync(f)).digest('hex'), mine = hash(file)
+  for (const j of allJobs().filter(ok))
+    for (const o of j.outputs ?? []) {
+      const f = path.join(mediaDir(j.id), o)
+      if (fs.existsSync(f) && fs.statSync(f).size === size && hash(f) === mine) return j.job.id
+    }
+  return null
+}
+
+// ---------- Kie's free helpers: Grok's segments, OmniHuman's detection ----------
+
+const bytesKey = f => createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 16)
+const onKie = what => {
+  if (active() !== 'kie') throw userError(`${what} runs on Kie.ai (free): switch the router in Settings`)
+  if (!PROVIDERS.kie.key()) throw userError('no Kie.ai key: /plugin configure skill-video@pabrisson')
+}
+const fetched = async (url, file) => {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error(`Kie's file ${url}: ${r.status}`)
+  fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()))
+  return file
+}
+// a mask white where it is as the dashboard paints with it: white there, clear elsewhere
+const shownMask = (raw, out) => (ffmpeg(['-i', raw, '-filter_complex', '[0:v]format=gray,split[a][b];[a][b]alphamerge,format=rgba', '-frames:v', '1', out]), out)
+// Grok's Segment Map of an image (Detect objects): each segment's number, name and mask (as the dashboard paints with
+// it), and its task, which Segment Edit takes. Kept a day, as Kie keeps its files
+async function segmentsOf(file) {
+  onKie('Detect objects')
+  const dir = at('.cache', 'segments', bytesKey(file)), saved = path.join(dir, 'segments.json')
+  if (fs.existsSync(saved) && Date.now() - fs.statSync(saved).mtimeMs < 864e5) return readJson(saved)
+  const r = await PROVIDERS.kie.segmentMap(file)
+  fs.mkdirSync(dir, { recursive: true })
+  const segments = await Promise.all(r.segments.map(async s => {
+    const raw = await fetched(s.url, path.join(dir, `raw-${s.index}.png`))
+    return { index: s.index, name: s.name, path: shownMask(raw, path.join(dir, `segment-${s.index}.png`)) }
+  }))
+  writeJson(saved, { task_id: r.task_id, segments })
+  return readJson(saved)
+}
+// OmniHuman 1.5's detection of a photo (Detect people): whether it shows a person, and each one's mask (who speaks: sent
+// as Kie gave it), and as the dashboard paints with it
+async function peopleOf(file) {
+  onKie('Detect people')
+  const dir = at('.cache', 'people', bytesKey(file)), saved = path.join(dir, 'people.json')
+  if (fs.existsSync(saved)) return readJson(saved)
+  const r = await PROVIDERS.kie.detectPeople(file)
+  fs.mkdirSync(dir, { recursive: true })
+  const masks = await Promise.all(r.masks.map(async (u, i) => {
+    const raw = await fetched(u, path.join(dir, `person-${i + 1}.png`))
+    return { path: raw, shown: shownMask(raw, path.join(dir, `person-${i + 1}-shown.png`)) }
+  }))
+  writeJson(saved, { person: r.person, masks })
+  return readJson(saved)
+}
+
 // a stem of a Stems job: its task (MIDI is made from it) and the stem's id when Suno gave one by its name
 function stemOf(file) {
   const dir = path.dirname(path.resolve(file)), job = fs.existsSync(path.join(dir, 'job.json')) ? readJob(path.basename(dir)) : null
@@ -1279,7 +1365,13 @@ function elevenArgs(tool, spec) {
       if (v?.type !== 'voice' || !v.files.length) throw userError(`no voice ${voice} in the Library (media.mjs elements)`)
       voice = v.voice_id ?? voice
     }
-    return ['voice-change', clip, '--voice', voice, ...(spec.fields?.denoise === 'remove' ? ['--denoise'] : [])]
+    // Voice Changer v2's controls, sent only away from their defaults (each mode refuses the other's: pitch sings,
+    // accent, melody and pace speak)
+    const f = spec.fields ?? {}, singing = f.mode === 'singing', num = k => Number(f[k] ?? 0)
+    const controls = singing
+      ? { voice_changer_mode: 'singing', pitch_shift_semitones: num('pitch') }
+      : { target_accent: f.accent && f.accent !== 'own' ? f.accent : 0, accent_strength: num('accent_strength'), melody_strength: num('melody'), cadence_strength: num('cadence') }
+    return ['voice-change', clip, '--voice', voice, ...(f.denoise === 'remove' ? ['--denoise'] : []), ...Object.entries(controls).filter(([, v]) => v).flatMap(([k, v]) => ['--set', `${k}=${v}`])]
   }
   const to = String(spec.fields?.to ?? '').split(/[,\s]+/).filter(Boolean)
   if (!to.length) throw userError('say which languages to dub into (--field to=en,es)')
@@ -1298,17 +1390,19 @@ function elevenEstimate(argv) {
 }
 
 // a field's, an input's or a model option's `when` ({ mode: 'write' }): it goes with the tool's fields at these values
-// (their defaults when unset, a label as its value); a key the tool has no field for holds nothing back (Suno's
-// options on Extend)
-const applies = (tool, fields, when) => !when || Object.entries(when).every(([k, v]) => {
+// (their defaults when unset, a label as its value), or with another of the list at its value (a model option by another:
+// GPT Image 2.6's GIF frames with its GIF); a key neither has holds nothing back (Suno's options on Extend)
+const applies = (tool, fields, when, list = [], asked = {}) => !when || Object.entries(when).every(([k, v]) => {
   const f = tool.fields.find(x => x.key === k)
-  return !f || String(optionValue(f, fields?.[k] ?? f.default ?? '')) === v
+  if (f) return String(optionValue(f, fields?.[k] ?? f.default ?? '')) === v
+  const o = list.find(x => x.key === k)
+  return !o || String(asked?.[k] ?? o.default ?? '') === v
 })
 // what was asked that does not go with the rest (Music's Length in Describe, Eleven Music v1's section lengths in
 // Describe): left out of the request; from the command line (strict), refused before anything is spent
 function offWhen(spec, tool, list, asked, flag) {
-  const off = list.filter(x => asked?.[x.key] != null && asked[x.key] !== '' && (!Array.isArray(asked[x.key]) || asked[x.key].length) && !applies(tool, spec.fields, x.when))
-  if (off.length && spec.strict) throw userError(off.map(x => `${flag} ${x.key} (${x.label}) only goes with ${Object.entries(x.when).map(([k, v]) => `--field ${k}=${v}`).join(' ')}`).join('; ') + ': set that, or leave it out')
+  const off = list.filter(x => asked?.[x.key] != null && asked[x.key] !== '' && (!Array.isArray(asked[x.key]) || asked[x.key].length) && !applies(tool, spec.fields, x.when, list, asked))
+  if (off.length && spec.strict) throw userError(off.map(x => `${flag} ${x.key} (${x.label}) only goes with ${Object.entries(x.when).map(([k, v]) => `${tool.fields.some(f => f.key === k) ? '--field' : flag} ${k}=${v}`).join(' ')}`).join('; ') + ': set that, or leave it out')
   return off.length ? Object.fromEntries(Object.entries(asked).filter(([k]) => !off.some(x => x.key === k))) : asked
 }
 
@@ -1338,7 +1432,8 @@ async function plan(spec) {
   const lines = spec.kind === 'video' && !kf ? (spec.params?.lines ?? []).filter(l => String(l.text ?? '').trim()) : []
   const said = l => `${l.who ? `${l.who}${l.voice ? `, in the voice of ${l.voice},` : ''} says` : l.voice ? `${l.voice} says off screen` : 'A voice says'}: "${String(l.text).trim()}"`
   if (lines.length) spec = { ...spec, prompt: [String(spec.prompt ?? '').trim(), ...lines.map(said)].filter(Boolean).join(' ') }
-  if (!probing) for (const i of tool.inputs) if (!i.optional && !(kf && i.kind !== 'video') && !spec.inputs?.[i.key]?.length) throw userError(`${tool.label} needs ${i.label.toLowerCase()} (--in ${i.key}=<file>)`)
+  // (Grok's segments picked are the area: no paint needed)
+  if (!probing) for (const i of tool.inputs) if (!i.optional && !(kf && i.kind !== 'video') && !(i.kind === 'mask' && spec.params?.segments) && !spec.inputs?.[i.key]?.length) throw userError(`${tool.label} needs ${i.label.toLowerCase()} (--in ${i.key}=<file>)`)
   for (const f of Object.values(spec.inputs ?? {}).flat()) if (!fs.existsSync(f)) throw userError(`no such file: ${f}`)
   // the @names of an image or a video prompt (a voice's text is read as written): their images after the tool's
   const filled = fill(kf ? { ...tool, template: tool.keyframe.apply } : tool, spec)
@@ -1378,6 +1473,24 @@ async function plan(spec) {
   // a keyframe goes to Aleph 2 only (its passthrough keyframes); a tool whose images Aleph cannot take needs one there
   if (kf && m.model !== ALEPH) throw userError(`a keyframe goes to Aleph 2 (--model ${ALEPH}), not ${m.name}`)
   if (spec.params?.options) spec = { ...spec, params: { ...spec.params, options: offWhen(spec, tool, m.params.options ?? [], spec.params.options, '--option') } }
+  // a model that takes the painted area as a mask apart (Nano Banana 3, Qwen 2.1, GPT Image 2.6, Ideogram V3 Edit on Kie):
+  // the original and its references, the area's matte as the mask, the tool's words without the paint (mask_template).
+  // Painted on the image as before when the model takes its mask with one image only (Qwen) and there are references,
+  // or not in the format asked (GPT Image's GIF and SVG); Ideogram V3 Edit has no other way
+  // Grok Imagine Image 2.0 the same, by the segments of its Segment Map picked as the area (the dashboard's Detect objects)
+  const mk = spec.kind === 'image' && tool.mask_template ? m.params.mask : null, matte = mk && spec.inputs?.matte?.[0]
+  const unmasked = mk && Object.entries(mk.not ?? {}).some(([k, vs]) => vs.includes(String(spec.params?.options?.[k] ?? '')))
+  // (segments of this very image: a task of another one, left from before, counts for nothing)
+  const segmentsOfImage = f => { const c = at('.cache', 'segments', bytesKey(f), 'segments.json'); return fs.existsSync(c) ? readJson(c).task_id : null }
+  const bySegments = spec.kind === 'image' && !!tool.mask_template && m.params.segments && !!spec.params?.segments?.indexes?.length && !!spec.inputs?.image?.[0] && segmentsOfImage(spec.inputs.image[0]) === spec.params.segments.task_id
+  let maskTool = null
+  if (bySegments || (matte && !unmasked && !(mk.alone && (spec.inputs?.references?.length || refs.length)))) {
+    const { sketch, ...inputs } = spec.inputs
+    maskTool = { ...tool, template: tool.mask_template, inputs: tool.inputs.filter(i => i.kind !== 'mask'), masked: true }
+    spec = { ...spec, inputs }
+    ;({ text: prompt, refs } = mentions(fill(maskTool, spec), 'image', 1 + counted('image', maskTool).reduce((n, i) => n + (spec.inputs?.[i.key]?.length ?? 0), 0)))
+    if (!probing) refs.push(...looks)
+  } else if (m.params.mask?.required && !probing) throw userError(`${m.name} changes a painted area it takes apart: paint it in Inpaint (--tool inpaint, --in sketch=<painted> --in matte=<its mask>), without references`)
   // Kling's named elements (on Kie): a cited @Element goes whole, its name kept in the prompt, not as reference images
   // (and in its shots, each rewritten the same)
   const shotTexts = (spec.params?.shots ?? []).map(x => String(x.prompt ?? ''))
@@ -1420,15 +1533,25 @@ async function plan(spec) {
     // extend: the source's last frame starts the new shot (sequel), or its first frame ends it (prequel)
     if (tool.local === 'extend' && spec.inputs?.video?.length) {
       const prequel = spec.fields?.direction === 'prequel', frame = at('.cache', `frame-${Date.now()}.png`), src = spec.inputs.video[0]
-      ffmpeg([...(prequel ? [] : ['-sseof', '-0.1']), '-i', src, '-frames:v', '1', '-update', '1', frame])
-      const key = prequel ? 'last_frame' : 'first_frame'
-      if (!m.params.frames.includes(key)) throw userError(`${m.name} cannot ${prequel ? 'end on' : 'start from'} a frame: pick another model`)
-      request = routerRequest('video', { ...tool, inputs: [] }, { ...spec, inputs: { [key]: [frame] } }, m, prompt, refs)
+      // Gemini Omni 1.2 on Kie continues its own video itself (by its task, at 360p or 720p): the whole video back
+      // (its resolution: the smallest of Extend's that holds the video's short side; a 1080p one is not continued)
+      const e = !prequel && m.params.extend, s = e && probe(src), short = s && e.resolutions.find(r => Math.min(s.width, s.height) <= parseInt(r))
+      const task = short && kieTaskOf(src, m.model)
+      if (task) {
+        const p = { ...tool.params, ...spec.params }, duration = pick(e.durations, num(p.duration), 5)
+        if (refs.length > e.references) throw userError(`${m.name}'s Extend takes ${e.references} reference images, this asks for ${refs.length}`)
+        request = { send: { model: m.model, prompt, extend_of: task, duration, refs: refs.map(f => ({ kind: 'image', url: dataUrl(f) })) }, estimate: { duration, resolution: short, extend: true, refs: refs.length } }
+      } else {
+        ffmpeg([...(prequel ? [] : ['-sseof', '-0.1']), '-i', src, '-frames:v', '1', '-update', '1', frame])
+        const key = prequel ? 'last_frame' : 'first_frame'
+        if (!m.params.frames.includes(key)) throw userError(`${m.name} cannot ${prequel ? 'end on' : 'start from'} a frame: pick another model`)
+        request = routerRequest('video', { ...tool, inputs: [] }, { ...spec, inputs: { [key]: [frame] } }, m, prompt, refs)
+      }
     } else if (tool.local === 'expand' && spec.inputs?.image?.length) {
       // expand: the image on its larger frame, the margins flat gray for the model to fill, at its closest ratio
       const canvas = expandCanvas(spec.inputs.image[0], spec.fields)
       request = routerRequest('image', tool, { ...spec, inputs: { ...spec.inputs, image: [canvas] }, params: { ...spec.params, aspect_ratio: spec.params?.aspect_ratio ?? ratioOf(m.params.aspect_ratio, canvas) } }, m, prompt, refs)
-    } else request = routerRequest(spec.kind, tool.local === 'extend' ? { ...tool, inputs: [] } : tool, spec, m, prompt, refs)
+    } else request = routerRequest(spec.kind, tool.local === 'extend' ? { ...tool, inputs: [] } : maskTool ?? tool, spec, m, prompt, refs)
   } catch (e) {
     // too many images for this model: the tool's model that takes them (a painted frame on Clean up goes to Seedance)
     const want = +e.message.match(/this asks for (\d+)/)?.[1]
@@ -1774,7 +1897,9 @@ async function runRouter(dir, job, request) {
     const matte = job.spec.inputs?.matte?.[0]
     if (toolOf(job.kind, job.tool).local === 'paste' && matte && job.spec.fields?.outside !== 'model') {
       progress(job, 'laying the painted area on the original…')
+      // (a GIF's frames or an SVG's vectors stay whole: only a picture is laid back)
       job.outputs = job.outputs.map((name, i) => {
+        if (/\.(gif|svg)$/.test(name)) return name
         const made = `model-${i + 1}${path.extname(name)}`
         fs.renameSync(path.join(dir, name), path.join(dir, made))
         paste(path.join(dir, job.spec.inputs.image[0]), path.join(dir, made), path.join(dir, matte), path.join(dir, `out-${i + 1}.png`))
@@ -1858,8 +1983,9 @@ async function runRouter(dir, job, request) {
   } finally {
     if (t) { t.close(); progress(job, 'tunnel closed') }
   }
-  // extend: the new shot joined to the source, after it (sequel) or before it (prequel), at the source's size
-  if (job.tool === 'extend') {
+  // extend: the new shot joined to the source, after it (sequel) or before it (prequel), at the source's size; Gemini
+  // Omni's own Extend gave the whole video
+  if (job.tool === 'extend' && !request.extend_of) {
     const src = path.join(dir, job.spec.inputs.video[0]), made = path.join(dir, job.outputs[0]), s = probe(src)
     const [a, b] = job.spec.fields?.direction === 'prequel' ? [made, src] : [src, made]
     const both = [a, b].every(f => probe(f).audio)
@@ -1993,7 +2119,9 @@ function specFromArgs(kind) {
   const params = clean({ n: num(opt.n), duration: num(opt.duration), aspect_ratio: opt.ratio, resolution: opt.resolution, quality: opt.quality,
     sound: opt.sound === undefined ? undefined : opt.sound !== 'off', seed: num(opt.seed), voice: opt.voice, options, dialogue, shots, lines,
     mid_times: mid_times.length ? mid_times : undefined, voice_names: voice_names.length ? voice_names : undefined, draft_of: opt['from-draft'],
-    frame: num(opt.frame), keyframe_model: opt['keyframe-model'] })
+    frame: num(opt.frame), keyframe_model: opt['keyframe-model'],
+    // Grok's segments as the area to change: --segments <its Segment Map task>:<numbers> (media.mjs segments <image>)
+    segments: opt.segments && (([, task_id, list] = /^([^:]+):([\d,\s]+)$/.exec(opt.segments) ?? die('--segments takes <task>:<numbers>, from media.mjs segments <image>')) => ({ task_id, indexes: list.split(',').map(Number) }))() })
   return { kind, tool: opt.tool ?? (kind === 'audio' ? 'voice' : 'free'), model: opt.model, prompt: opt.prompt ?? args.join(' '), raw: opt.raw, fields, inputs, params, batch: num(opt.batch), workspace: opt.workspace, out: opt.out && path.resolve(opt.out), strict: true }
 }
 
@@ -2564,6 +2692,16 @@ async function handle(req, res) {
     await pipeline(req, fs.createWriteStream(file))
     return reply(res, 200, { path: file })
   }
+  // Detect objects (Grok's Segment Map) and Detect people (OmniHuman 1.5's detection) on an image of the folder: free, Kie
+  if ((p === '/api/segments' || p === '/api/people') && post) {
+    const { path: file } = await readBody(req), src = inside(HOME, file)
+    if (!src) return reply(res, 403, { error: 'outside the folder' })
+    try {
+      return reply(res, 200, await (p === '/api/segments' ? segmentsOf : peopleOf)(src))
+    } catch (e) {
+      return reply(res, 400, { error: e.message })
+    }
+  }
   // a frame of a video, to draw or paint on (Sketch, mask): its first, its last (last) or the one at t seconds
   if (p === '/api/frame' && post) {
     const { path: file, last, t } = await readBody(req), src = inside(HOME, file)
@@ -2879,6 +3017,12 @@ const commands = {
   lyrics: () => cliAssist('lyrics'), boost: () => cliAssist('boost'),
   // ElevenLabs' voices of the account, and a clone of a voice from recordings: eleven.mjs does it
   voices: () => relay(['voices', ...args, ...(opt.json ? ['--json'] : [])]), 'voice-clone': () => relay(['voice-clone', ...args]),
+  // Kie's free helpers, for the dashboard's Detect objects and Detect people (JSON)
+  segments: () => helper(segmentsOf), people: () => helper(peopleOf),
+}
+async function helper(f) {
+  if (!args[0] || !fs.existsSync(args[0])) die(`usage: media.mjs ${cmd} <image>`)
+  try { console.log(JSON.stringify(await f(path.resolve(args[0])))) } catch (e) { die(e.message) }
 }
 function relay(argv) {
   const r = elevenMjs(argv)

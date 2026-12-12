@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import kie, { CATALOG_PRICES, fromSpec, readSpec, SUNO } from '../providers/kie.js'
+import kie, { CATALOG_PRICES, fromSpec, helpers, readSpec, SUNO } from '../providers/kie.js'
 import { SKIP } from '../lib/options.js'
 
 const live = process.env.KIE_LIVE === '1' && !!process.env.KIE_API_KEY
@@ -28,7 +28,8 @@ test('Kie live: the shipped list against Kie\'s names, docs and prices; nothing 
 
   // every model name is one Kie runs
   const paths = new Set((await (await fetch('https://api.kie.ai/api/v1/playground/model-paths')).json()).data)
-  for (const m of all) for (const n of names(m)) assert.ok(paths.has(n), `${m.id}: ${n} is not one of Kie's models`)
+  // (and its helpers' tasks: Grok's segments, OmniHuman's detections, Gemini Omni's Extend)
+  for (const m of all) for (const n of [...names(m), ...helpers(m)]) assert.ok(paths.has(n), `${m.id}: ${n} is not one of Kie's models`)
 
   // every input key the list sends is one the model's docs page has, every value it sends one the page allows
   const index = await (await fetch('https://docs.kie.ai/llms.txt')).text()
@@ -45,15 +46,16 @@ test('Kie live: the shipped list against Kie\'s names, docs and prices; nothing 
       for (const f of [...fieldKeys(m), ...modeFields(m)]) assert.ok(known.has(key(f)), `${m.id}: no input ${key(f)} in its docs`)
       for (const k of Object.keys(m.set ?? {})) assert.ok(known.has(k), `${m.id}: no input ${k} to set`)
       if (m.elements) assert.ok(known.has(m.elements.key), `${m.id}: no input ${m.elements.key} for its Elements`)
-      for (const o of m.options ?? []) { const k = typeof o === 'string' ? o : o.covers ?? o.key; assert.ok(known.has(k), `${m.id}: no input ${k} for its option`) }
+      for (const o of m.options ?? []) { const k = typeof o === 'string' ? o : o.covers ?? o.send?.split('.')[0] ?? o.key; assert.ok(known.has(k), `${m.id}: no input ${k} for its option`) }
+      for (const k of [m.mask?.key, m.video_ref?.key].filter(Boolean)) assert.ok(known.has(k), `${m.id}: no input ${k} in its docs`)
     }
   }
   // every input its docs list is sent (a field, a constant, an option, an editor) or left out with its reason: what the
   // dashboard does not show is said, never forgotten (the docs' own YAML noise apart: apidog's keys, nested schemas)
   const noise = k => /^(required|properties|x-apidog.*)$/.test(k) || /^0[0-9A-Z]{25}$/.test(k)
   for (const m of all) {
-    const sent = new Set([...fieldKeys(m).map(key), ...modeFields(m).map(key), ...Object.keys(m.set ?? {}), m.elements?.key, m.shots?.key, m.shots?.flag, m.mid_frames?.key, m.masks?.key, m.named_voices?.key,
-      ...(m.dialogue === 'gemini' ? ['speakers', 'dialogue_turns'] : m.dialogue === 'list' ? ['dialogue'] : []), ...(m.audio_frames ? ['num_frames', 'frames_per_second'] : []), ...(m.options ?? []).map(o => (typeof o === 'string' ? o : o.covers ?? o.key))].filter(Boolean))
+    const sent = new Set([...fieldKeys(m).map(key), ...modeFields(m).map(key), ...Object.keys(m.set ?? {}), m.elements?.key, m.shots?.key, m.shots?.flag, m.mid_frames?.key, m.masks?.key, m.named_voices?.key, m.mask?.key, m.video_ref?.key,
+      ...(m.dialogue === 'gemini' ? ['speakers', 'dialogue_turns'] : m.dialogue === 'list' ? ['dialogue'] : []), ...(m.audio_frames ? ['num_frames', 'frames_per_second'] : []), ...(m.options ?? []).map(o => (typeof o === 'string' ? o : o.covers ?? o.send?.split('.')[0] ?? o.key))].filter(Boolean))
     for (const v of Object.values(typeof m.kie === 'object' ? m.kie : {})) for (const k of Object.keys(v.set ?? {})) sent.add(k)
     const left = [...new Set(names(m).flatMap(n => Object.keys(specs[n]?.props ?? {})))].filter(k => !noise(k) && !sent.has(k) && !m.skip?.[k] && !SKIP[k])
     assert.deepEqual(left, [], `${m.id}: inputs of its docs neither sent nor skipped with a reason`)
@@ -78,7 +80,7 @@ test('Kie live: the shipped list against Kie\'s names, docs and prices; nothing 
   // the models the catalog adds (Kie's names beyond the list, with a docs page): each priced by kie-catalog-prices.json on
   // rows the price API gives, or said to have none
   for (const [id, rules] of Object.entries(CATALOG_PRICES.models)) for (const r of rules) for (const d of [r.row].flat()) assert.ok(rows.has(d), `${id}: no price row « ${d} »`)
-  const hand = new Set(all.flatMap(names))
+  const hand = new Set(all.flatMap(m => [...names(m), ...helpers(m)]))
   // (a model Kie's page says is gone, or one the list leaves out with why, is no catalog model)
   const unpriced = [...paths].filter(n => !hand.has(n) && !list.left?.[n] && !n.startsWith('elevenlabs/') && specs[n] && !specs[n].gone && fromSpec(n, specs[n]) && !CATALOG_PRICES.models[n] && !CATALOG_PRICES.none[n])
   assert.deepEqual(unpriced, [], 'models of the catalog without their prices in kie-catalog-prices.json')

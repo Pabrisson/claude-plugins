@@ -21,6 +21,12 @@ const voice = make('voice.mp3', '-f', 'lavfi', '-i', 'sine=f=440:d=5')
 const song = make('song.mp3', '-f', 'lavfi', '-i', 'sine=f=330:d=30')
 const wav = make('song.wav', '-f', 'lavfi', '-i', 'sine=f=330:d=30', '-ac', '1')
 const flac = make('fake.flac', '-f', 'lavfi', '-i', 'sine=f=330:d=5')
+// the masks of Kie's free helpers (Grok's segments, OmniHuman's people), white on black at the fake image's size
+const box = (name, x, y, w, h) => make(name, '-f', 'lavfi', '-i', `color=black:s=512x512,drawbox=x=${x}:y=${y}:w=${w}:h=${h}:color=white:t=fill`, '-frames:v', '1')
+const MASKS = { 'seg-0.png': box('seg-0.png', 150, 120, 210, 330), 'seg-1.png': box('seg-1.png', 0, 0, 512, 110), 'seg-2.png': box('seg-2.png', 0, 400, 512, 112),
+  'person-1.png': box('person-1.png', 60, 90, 170, 400), 'person-2.png': box('person-2.png', 290, 110, 160, 380) }
+const HELPERS = { 'grok-imagine-image-2-0/segment-map': { segments_count: 3, segments: ['person', 'sky', 'table'].map((name, index) => ({ maskUrl: `seg-${index}.png`, name, index })) },
+  'omnihuman-1-5/subject-detection': { mask_urls: ['person-1.png', 'person-2.png'] }, 'omnihuman-1-5/human-identification': { subject_status: 1 } }
 // raw PCM, 16-bit mono, at the rate its type says (Gemini 24 kHz, HeyGen 44.1 kHz)
 const pcm = rate => Buffer.alloc(rate * 2 * 5)
 const log = path.join(dir, 'calls.log'), polls = {}
@@ -136,6 +142,9 @@ http.createServer(async (req, res) => {
       const texts = suno === 'boost-music-style' ? ['dreamy synthwave, airy female vocals, 100 BPM'] : []
       return kieOk({ taskId: id, model: t.model, state, resultJson: done ? JSON.stringify({ resultUrls: [...urls, ...texts], resultObject: object }) : '', creditsConsumed: done ? 2 : null })
     }
+    // Kie's free helpers: their answer in resultObject, their masks as files
+    const helper = HELPERS[t.model] && JSON.parse(JSON.stringify(HELPERS[t.model]).replace(/"((?:seg|person)-\d\.png)"/g, (_, n) => JSON.stringify(f(n))))
+    if (helper) return kieOk({ taskId: id, model: t.model, state, resultJson: done ? JSON.stringify({ resultObject: helper }) : '', creditsConsumed: done ? 0 : null })
     const kind = KIE_KIND[t.model] ?? (/video|kling|seedance|wan|veo|hailuo|sora|avatar|lip|s2v|omni|runway|aleph|vidu|grok-imagine\/(text|image)-to-video/i.test(t.model) ? 'video' : /tts|speech|audio|voice|eleven|music|sound/i.test(t.model) ? 'speech' : 'image')
     const file = kind === 'video' ? 'out.mp4' : kind === 'speech' ? 'speech.mp3' : 'out.png'
     return kieOk({ taskId: id, model: t.model, state, resultJson: done ? JSON.stringify({ resultUrls: [f(file)], ...(t.input.return_last_frame ? { lastFrameUrl: f('last.png') } : {}) }) : '', failCode: '', failMsg: '', creditsConsumed: done ? 10 : null })
@@ -143,6 +152,7 @@ http.createServer(async (req, res) => {
   if (p.startsWith('/kiefiles/')) {
     const n = p.slice(10)
     // a voice or a sound effect 5 s, a song and its stems 30 s
+    if (MASKS[n]) return bytes(MASKS[n], 'image/png')
     return /\.mp4$/.test(n) ? bytes(mp4, 'video/mp4') : /\.wav$/.test(n) ? bytes(wav, 'audio/wav') : /^(speech|sound)\.mp3$/.test(n) ? bytes(voice, 'audio/mpeg')
       : /\.mp3$/.test(n) ? bytes(song, 'audio/mpeg') : bytes(png, 'image/png')
   }

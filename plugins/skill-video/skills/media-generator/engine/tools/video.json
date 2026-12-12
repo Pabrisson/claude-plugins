@@ -9,7 +9,7 @@
     ],
     "fields": [{ "key": "style", "label": "Style", "type": "style", "options": "styles", "phrase": ". Rendered in the style of {}" }],
     "template": "{prompt} {style}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "animate", "label": "Animate", "group": "Frames", "mode": "create", "icon": "play",
@@ -17,7 +17,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image" }],
     "fields": [{ "key": "motion", "label": "What moves", "type": "text", "placeholder": "her hair in the wind, the camera slowly pushes in" }],
     "template": "{motion}. Keep the image's subject, style and lighting. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "first-last-frame", "label": "First & last frame", "group": "Frames", "mode": "create", "icon": "between-horizontal-start",
@@ -28,7 +28,7 @@
     ],
     "fields": [{ "key": "transition", "label": "How it goes from one to the other", "type": "text", "placeholder": "a smooth camera move, the light shifts to dusk" }],
     "template": "A continuous shot from the first frame to the last frame: {transition}. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "cinematic-camera", "label": "Cinematic camera", "group": "Camera", "mode": "create", "icon": "clapperboard",
@@ -229,7 +229,7 @@
       { "label": "Panic", "group": "Documentary & vintage", "note": "Snorricam on a running actor", "fields": { "body": "ARRI Alexa 35", "lens": "premium modern spherical prime", "focal": "24mm", "aperture": "f/4", "movement": "snorricam on the actor", "shot": "medium close-up", "tempo": "chaotic, frenetic pacing", "genre": "thriller" } }
     ],
     "template": "{prompt}. {body}, {lens}, {focal}, {aperture}. {movement}. {tempo}. {shot}. {lighting}. {grade}. {era}. {genre}. Cinematic, photorealistic.",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "dolly-zoom-in", "label": "Dolly zoom in", "group": "Camera", "mode": "create", "icon": "zoom-in",
@@ -240,7 +240,7 @@
       { "key": "speed", "label": "Speed", "type": "choice", "options": [{ "value": "slow", "icon": "turtle" }, { "value": "steady", "icon": "gauge" }, { "value": "fast", "icon": "rabbit" }], "default": "steady" }
     ],
     "template": "Dolly zoom (vertigo effect) on {subject}: the camera dollies in at a {speed} pace while the lens zooms out, the background stretches away and the subject stays the same size in frame. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "crash-zoom-in", "label": "Crash zoom in", "group": "Camera", "mode": "create", "icon": "scan-face",
@@ -248,7 +248,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image", "optional": true }],
     "fields": [{ "key": "subject", "label": "Subject", "type": "text", "placeholder": "the man's eyes" }],
     "template": "Crash zoom: the camera snaps in very fast onto {subject}, with motion blur, then holds on the close-up. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "earth-zoom-out", "label": "Earth zoom out", "group": "Camera", "mode": "create", "icon": "earth",
@@ -256,7 +256,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image", "optional": true }],
     "fields": [{ "key": "subject", "label": "Subject", "type": "text", "placeholder": "a woman on a rooftop in Paris" }],
     "template": "Continuous zoom out starting close on {subject}, rising through the city, the clouds and the atmosphere until the whole Earth is seen from orbit. One unbroken move. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "fpv-drone", "label": "FPV drone", "group": "Camera", "mode": "create", "icon": "plane",
@@ -264,7 +264,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image", "optional": true }],
     "fields": [{ "key": "path", "label": "Flight path", "type": "text", "placeholder": "dives off the cliff, skims the waves, rises over the boat" }],
     "template": "FPV drone shot, fast and fluid, wide lens with slight fisheye: {path}. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "orbit", "label": "Orbit", "group": "Camera", "mode": "create", "icon": "rotate-3d",
@@ -276,7 +276,7 @@
       { "key": "arc", "label": "Arc", "type": "choice", "options": [{ "value": "a quarter turn", "icon": "clock-3" }, { "value": "a half turn", "icon": "clock-6" }, { "value": "a full 360°", "icon": "circle" }], "default": "a half turn" }
     ],
     "template": "The camera orbits {direction} around {subject}, {arc}, at a steady distance, the subject kept centered. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "handheld", "label": "Handheld", "group": "Camera", "mode": "create", "icon": "hand",
@@ -284,7 +284,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image", "optional": true }],
     "fields": [{ "key": "action", "label": "Action", "type": "text", "placeholder": "she walks through the market, looks back" }],
     "template": "Handheld camera, natural micro-shake, documentary style, following the action: {action}. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "static", "label": "Static shot", "group": "Camera", "mode": "create", "icon": "square",
@@ -292,7 +292,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image", "optional": true }],
     "fields": [{ "key": "action", "label": "What happens", "type": "text", "placeholder": "steam rises from the coffee cup" }],
     "template": "Static locked-off camera on a tripod, no camera movement at all. {action}. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "set-on-fire", "label": "Set on fire", "group": "VFX", "mode": "create", "icon": "flame",
@@ -300,7 +300,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image" }],
     "fields": [{ "key": "subject", "label": "Subject", "type": "text", "placeholder": "the car" }],
     "template": "{subject} catches fire: realistic flames spread across it, embers and smoke rise, the light of the fire flickers on the surroundings. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "disintegration", "label": "Disintegration", "group": "VFX", "mode": "create", "icon": "wind",
@@ -308,7 +308,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image" }],
     "fields": [{ "key": "subject", "label": "Subject", "type": "text", "placeholder": "the man in the suit" }],
     "template": "{subject} disintegrates into fine dust particles that drift away on the wind, starting from the edges, until nothing is left. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "freeze", "label": "Freeze", "group": "VFX", "mode": "create", "icon": "snowflake",
@@ -316,7 +316,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image" }],
     "fields": [{ "key": "subject", "label": "Subject", "type": "text", "placeholder": "the woman's face" }],
     "template": "Frost crystals spread over {subject} until it is frozen solid in clear ice, cold mist around it. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "turn-to-metal", "label": "Turn to metal", "group": "VFX", "mode": "create", "icon": "gem",
@@ -327,7 +327,7 @@
       { "key": "end", "label": "Then", "type": "choice", "options": [{ "value": "holds", "icon": "pause" }, { "value": "melts", "icon": "droplets" }], "default": "holds" }
     ],
     "template": "{subject} turns into liquid-polished chrome metal from head to toe, reflections sliding over it, then it {end}. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "explosion", "label": "Explosion", "group": "VFX", "mode": "create", "icon": "bomb",
@@ -335,7 +335,7 @@
     "inputs": [{ "key": "first_frame", "kind": "image", "label": "Image" }],
     "fields": [{ "key": "where", "label": "Where", "type": "text", "placeholder": "the building behind him" }],
     "template": "A cinematic explosion bursts from {where}: fireball, shockwave, debris, the subject stays in frame. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "heygen/heygen-video-1", "google/veo-3.1-fast"]
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "heygen/heygen-video-1", "bytedance/seedance-2.5-flash"]
   },
   {
     "id": "talking-avatar", "label": "Talking avatar", "group": "Characters", "mode": "create", "icon": "message-circle",
@@ -406,7 +406,7 @@
       { "key": "next", "label": "What happens", "type": "text", "placeholder": "she turns and walks away" }
     ],
     "template": "{next}. {join}. Same characters, place and light as the video. {prompt}",
-    "models": ["minimax/hailuo-3", "alibaba/wan-3.0", "bytedance/seedance-2.5", "kwaivgi/kling-4.0", "google/veo-3.1-fast"],
+    "models": ["minimax/hailuo-3", "bytedance/seedance-2.5", "alibaba/wan-3.0", "kwaivgi/kling-4.0", "google/gemini-omni-1.2-flash", "bytedance/seedance-2.5-flash"],
     "why": {"minimax/hailuo-3": "Continues from the frame at a fraction of the price, both frames, sound"},
     "local": "extend"
   },

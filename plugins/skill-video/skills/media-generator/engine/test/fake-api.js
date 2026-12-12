@@ -259,7 +259,11 @@ setInterval(() => {}, 1e6)
       // Boost style's text comes among its « URLs » (2026-10-31)
       const texts = suno === 'boost-music-style' ? ['dreamy synthwave, airy female vocals, 100 BPM'] : []
       if (suno) return kieOk({ taskId: id, model: t.model, state, resultJson: done ? JSON.stringify({ resultUrls: [...(urls ?? []).map(u => `${base}/kiefiles/${u}`), ...texts], resultObject: object ?? {} }) : '', creditsConsumed: done ? 2 : null })
-      const file = /vid|edit|avatar|kling|grok|s2v/.test(t.model) ? 'out.mp4' : /tts|gem/.test(t.model) ? 'out.mp3' : 'out.png'
+      // Kie's free helpers (Grok's segments, OmniHuman's detection): their answer in resultObject, masks as images
+      const helper = { 'grok-imagine-image-2-0/segment-map': { segments_count: 2, segments: [{ maskUrl: `${base}/kiefiles/out.png`, name: 'dog', index: 0 }, { maskUrl: `${base}/kiefiles/out.png`, name: 'grass', index: 1 }] },
+        'omnihuman-1-5/subject-detection': { mask_urls: [`${base}/kiefiles/out.png`, `${base}/kiefiles/out.png`] }, 'omnihuman-1-5/human-identification': { subject_status: 1 } }[t.model]
+      if (helper) return kieOk({ taskId: id, model: t.model, state, resultJson: state === 'success' ? JSON.stringify({ resultObject: helper }) : '', creditsConsumed: state === 'success' ? 0 : null })
+      const file = /segment-edit/.test(t.model) ? 'out.png' : /vid|edit|avatar|kling|grok|s2v/.test(t.model) ? 'out.mp4' : /tts|gem/.test(t.model) ? 'out.mp3' : 'out.png'
       // the last frame beside, when asked
       return kieOk({ taskId: id, model: t.model, state, resultJson: state === 'success' ? JSON.stringify({ resultUrls: [`${base}/kiefiles/${file}`], ...(t.input?.return_last_frame ? { lastFrameUrl: `${base}/kiefiles/last.jpg` } : {}) }) : '',
         failCode: state === 'fail' ? '500' : '', failMsg: state === 'fail' ? 'Content flagged' : '', creditsConsumed: state === 'success' ? kie.credits[t.model] ?? 10 : null })

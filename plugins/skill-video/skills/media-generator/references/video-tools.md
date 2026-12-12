@@ -10,7 +10,11 @@ speech to video
 - **A painted area** (image Inpaint, video Inpaint, Object swap, Clean up): the image or a frame with the area in
   translucent magenta (`--in sketch=<file>`). For an image Inpaint, `--in matte=<file>` (white where painted, black
   elsewhere) lays the model's result back on the original inside that area only, so the rest keeps its pixels (the
-  dashboard makes both files; the matte is never sent; `--field outside=model` keeps the model's whole image). A
+  dashboard makes both files; `--field outside=model` keeps the model's whole image). On Kie, Nano Banana 3, Qwen 2.1 (with
+  no reference image), GPT Image 2.6 (not in GIF nor SVG) and Ideogram V3 Edit (Inpaint only) take the matte as their
+  mask instead, in their own colors, the original sent clean. `media.mjs segments <image>` (Kie, free) lists the
+  image's objects, each its number, name and mask; `--segments <task>:<numbers>` makes them the area on Grok Imagine
+  Image 2.0 (Segment Edit, no paint needed), and the dashboard's Detect objects paints with them for any model. A
   painted frame is an image beside the video: of the video models, only Seedance takes one (the command names it
   when the chosen model cannot). A video sent to Seedance goes through Seedance 2.0 Mini, 4 s or longer (the command
   refuses a shorter one, free): it remakes the shot at its length. Seedance 2.5 edits no video through OpenRouter yet (it

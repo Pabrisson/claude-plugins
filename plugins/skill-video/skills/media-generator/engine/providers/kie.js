@@ -251,7 +251,9 @@ function freshen(name, force) {
 const serving = () => process.argv[2] === 'serve'
 
 // the hand list's entry, or the catalog's, for a model id
-const kieNames = m => (typeof m.kie === 'string' ? [m.kie] : Object.values(m.kie ?? {}).map(v => v.model ?? v))
+// its helpers' tasks, run beside it: Grok's Segment Map and Segment Edit, OmniHuman's detections, Gemini Omni's Extend
+export const helpers = m => [m.segments?.map, m.segments?.edit, m.detect?.subjects, m.detect?.person, m.extend?.model].filter(Boolean)
+const kieNames = m => [...(typeof m.kie === 'string' ? [m.kie] : Object.values(m.kie ?? {}).map(v => v.model ?? v)), ...helpers(m)]
 export const akaOf = m => [...new Set([...(m.aka ?? []), ...kieNames(m)])].filter(n => n !== m.id && n !== 'suno')
 function entry(kind, id) {
   const m = list()[kind]?.find(x => x.id === id) ?? list()[kind]?.find(x => akaOf(x).includes(id)) ?? catalog?.[kind]?.find(x => x.id === id)
@@ -330,6 +332,7 @@ export function estimateKie(kind, m, est, rows = prices?.rows ?? {}) {
   const rule = m.pricing.find(r => Object.entries(r.when ?? {}).every(([k, v]) => String(ctx[k]) === String(v)))
   // a price that hangs on what the model decides (how many layers it returns)
   if (rule?.unknown) return { amount: null, unit: 'usd', known: false, detail: rule.unknown }
+  // GPT Image 2.6's SVG: its image known, the tokens a language model writes it with not (plus)
   const descs = [rule?.row].flat().filter(Boolean)
   if (!rule || descs.some(d => !rows[d])) return { amount: null, unit: 'usd', known: false, detail: rule ? 'Kie\'s price list not read yet' : 'no price for these settings' }
   let usd = 0, credits = 0
@@ -340,7 +343,7 @@ export function estimateKie(kind, m, est, rows = prices?.rows ?? {}) {
     return /second/.test(r.unit) ? `${r.credits} credits/s × ${+q.toFixed(2)} s` : /image/.test(r.unit) ? `${r.credits} credits × ${q}${rule.count && !Number.isFinite(+ctx[rule.count]) ? ' at most' : ''}`
       : /million tokens/.test(r.unit) ? `${r.credits} credits per million tokens × ${Math.round(q * 1e6)}` : `${r.credits} credits ${r.unit}`
   })
-  return { amount: Math.round(usd * 1e4) / 1e4, unit: 'usd', known: true, credits: Math.round(credits * 100) / 100, detail: `${parts.join(' + ')} = ${Math.round(credits * 100) / 100} credits` }
+  return { amount: Math.round(usd * 1e4) / 1e4, unit: 'usd', known: !rule.plus, credits: Math.round(credits * 100) / 100, detail: `${parts.join(' + ')} = ${Math.round(credits * 100) / 100} credits${rule.plus ? `, ${rule.plus}` : ''}` }
 }
 
 // ---------- the tasks ----------
@@ -431,7 +434,11 @@ async function withOptions(m, input, options = {}) {
     const o = list.find(x => x.key === k)
     if (!o || k === 'loop') continue
     const value = o.transform === 'palette' ? palette(v) : o.type === 'file' ? await upload(v) : v
-    input[k] = o.wrap ? [value] : value
+    // a key inside an object of its input (GPT Image 2.6's svg.model)
+    const at = (o.send ?? k).split('.'), last = at.pop()
+    let box = input
+    for (const p of at) box = box[p] ??= {}
+    box[last] = o.wrap ? [value] : value
   }
   return input
 }
@@ -467,7 +474,10 @@ export default {
       ...(m.new ? { new: true, from: null, since: m.since ?? null } : {}), ...(m.note ? { note: m.note } : {}),
       model: m.id, name: `${m.lab}: ${m.name}`, lab: m.lab, kind, role: m.role, ...(m.new ? {} : { aka: akaOf(m) }),
       params: kind === 'image'
-        ? { resolution: m.resolutions, aspect_ratio: m.aspect_ratios, n: { min: 1, max: m.max_images ?? 1 }, references: m.references ?? 0, seed: !!m.seed, quality: m.quality ?? null, background: m.background ?? null, options: resolveOptions(m.options) }
+        ? { resolution: m.resolutions, aspect_ratio: m.aspect_ratios, n: { min: 1, max: m.max_images ?? 1 }, references: m.references ?? 0, seed: !!m.seed, quality: m.quality ?? null, background: m.background ?? null, options: resolveOptions(m.options),
+          // a painted area as a mask apart (its colors: white or black where it changes, or clear on black), a reference
+          // video (Nano Banana 3), Grok's segments picked by their numbers
+          mask: m.mask ? { color: m.mask.color, alone: !!m.mask.alone, required: !!m.mask.required, not: m.mask.not ?? null } : null, video_ref: !!m.video_ref, segments: !!m.segments }
         : kind === 'video'
           ? { resolution: m.resolutions, aspect_ratio: m.aspect_ratios, duration: m.durations, frames: m.frames ?? [], references: m.references ?? null, audio: !!m.sound, seed: !!m.seed,
             creativity: false, factor: !!m.upscale, factors: m.upscale?.factors ?? null, min_pixels: null, mix: !!m.mix, follow: !!m.follow, videos: m.videos ?? 0, audios: m.audios ?? 0,
@@ -479,7 +489,9 @@ export default {
             // a sound's length makes its frames (Wan 2.2 Speech to Video: 40 to 120 at 16 a second)
             // the sound it takes, in seconds (OmniHuman 2.0: 4 to 300)
             audio_seconds: m.audio_seconds ?? null,
-            audio_frames: m.audio_frames ?? null, sound_or_frames: !!m.sound_or_frames, prompt: !m.fields || !!m.fields.prompt || typeof m.kie !== 'string', options: resolveOptions(m.options) }
+            audio_frames: m.audio_frames ?? null, sound_or_frames: !!m.sound_or_frames, prompt: !m.fields || !!m.fields.prompt || typeof m.kie !== 'string', options: resolveOptions(m.options),
+            // Gemini Omni 1.2's Extend (its own videos, by their task), OmniHuman's detection of who is in the photo
+            extend: m.extend ? { resolutions: m.extend.resolutions, durations: m.extend.durations, references: m.extend.references } : null, detect: !!m.detect }
           // a voice: its voices (ElevenLabs' with their samples), a dialogue of 2 (Gemini) or of several (Eleven v3)
           : { voices: m.voices ?? null, voice_info: voiceInfo(m.voices), clone: false, dialogue: !!m.dialogue, speakers: m.dialogue === 'gemini' ? 2 : m.speakers ?? 0, tags: !!m.tags, seed: !!m.seed, options: resolveOptions(m.options) },
       pricing: m.price?.length ? m.price : CATALOG_PRICES.models[m.id] ?? [],
@@ -488,20 +500,55 @@ export default {
 
   estimate: (kind, m, req) => estimateKie(kind, m, req),
 
-  async image({ model, prompt, refs = [], n, resolution, aspect_ratio, quality, background, seed, options }, { progress } = {}) {
-    const m = entry('image', model), images = await Promise.all(refs.map(upload))
-    const { model: name, input } = build(m, modeOf('image', m, { images: images.length }), { prompt, images, resolution, aspect_ratio, quality, background, seed, n: n > 1 ? n : undefined })
-    const s = await finish(await create(name, await withOptions(m, input, options), progress), progress)
+  async image({ model, prompt, refs = [], n, resolution, aspect_ratio, quality, background, seed, options, mask, video_ref, segments }, { progress } = {}) {
+    const m = entry('image', model)
+    // Grok's Segment Edit: the segments of its Segment Map task by their numbers, the image not sent again
+    const task = segments
+      ? await create(m.segments.edit, { prompt, task_id: segments.task_id, mask_indexs: segments.indexes }, progress)
+      : await (async () => {
+        const images = await Promise.all(refs.map(upload))
+        // a format made from words only (GPT Image 2.6 Economy's GIF)
+        for (const o of resolveOptions(m.options)) {
+          const v = o.values?.find(x => typeof x === 'object' && x.value === options?.[o.key])
+          if (v?.text_only && images.length) throw new Error(`${m.name} makes a ${v.label} from words only: remove the images`)
+        }
+        const { model: name, input } = build(m, modeOf('image', m, { images: images.length }), { prompt, images, resolution, aspect_ratio, quality, background, seed, n: n > 1 ? n : undefined })
+        // the painted area apart, with what its model wants beside it (Nano Banana 3: its own ratio, no background asked)
+        if (mask) {
+          input[m.mask.key] = await upload(mask)
+          Object.assign(input, m.mask.set ?? {})
+          for (const k of m.mask.drop ?? []) delete input[k]
+        }
+        // a reference video's file (its link is an option)
+        if (video_ref) input[m.video_ref.key] = await upload(video_ref)
+        return create(name, await withOptions(m, input, options), progress)
+      })()
+    const s = await finish(task, progress)
     return { files: await Promise.all(s.urls.map(async u => ({ data: await download(u), type: `image/${extOf(u).replace('jpg', 'jpeg') || 'png'}` }))), cost: s.cost }
   },
 
+  // Grok's Segment Map (free): the image's segments, each its mask, name and number, and the task Segment Edit takes
+  async segmentMap(file, { progress } = {}) {
+    const m = list().image.find(x => x.segments)
+    const r = await record(await create(m.segments.map, { image_url: await upload(file) }, progress), progress)
+    return { task_id: r.id, segments: (r.result?.resultObject?.segments ?? []).map(s => ({ index: s.index, name: s.name, url: s.maskUrl })) }
+  },
+  // OmniHuman 1.5's detections (free): whether the photo shows a person, and the masks of who is in it (5 at most)
+  async detectPeople(file, { progress } = {}) {
+    const m = list().video.find(x => x.detect), url = await upload(file)
+    const [person, subjects] = await Promise.all([m.detect.person, m.detect.subjects].map(async name => (await record(await create(name, { image_url: url }, progress), progress)).result?.resultObject ?? {}))
+    return { person: person.subject_status !== 0, masks: subjects.mask_urls ?? [] }
+  },
+
   // refs: images as data: URLs, videos and voices as files; all uploaded first
-  async video({ model, prompt, frames = {}, refs = [], elements = [], duration, resolution, aspect_ratio, generate_audio, seed, upscale_factor, options = {}, shots, mid_frames = [], masks = [], voices = [], draft_of, audio_seconds }, { progress } = {}) {
+  async video({ model, prompt, frames = {}, refs = [], elements = [], duration, resolution, aspect_ratio, generate_audio, seed, upscale_factor, options = {}, shots, mid_frames = [], masks = [], voices = [], draft_of, audio_seconds, extend_of }, { progress } = {}) {
     const m = entry('video', model)
     // Seedance 2.5's final, from its draft: the draft's task and the final's resolution, nothing else
     if (draft_of) return { id: await create(m.draft.model, await withOptions(m, { draft_task_id: draft_of, resolution: m.draft.resolution }, Object.fromEntries(Object.entries(options).filter(([k]) => ['output_format', 'return_last_frame'].includes(k)))), progress) }
     const up = r => upload(r.url ?? r.file), of = kind => Promise.all(refs.filter(r => r.kind === kind).map(up))
     const [images, video, audio] = await Promise.all([of('image'), of('video'), of('audio')])
+    // Gemini Omni 1.2's Extend: its own video continued by its task, the reference images beside
+    if (extend_of) return { id: await create(m.extend.model, { task_id: extend_of, prompt, duration, ...(images.length ? { image_urls: images } : {}) }, progress) }
     let first_frame = frames.first_frame && await upload(frames.first_frame), last_frame = frames.last_frame && await upload(frames.last_frame)
     // Grok's loop: its first frame starts and ends the video, sent as loop_url alone
     const loop = options.loop && first_frame

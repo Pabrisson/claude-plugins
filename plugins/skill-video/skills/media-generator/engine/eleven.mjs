@@ -14,6 +14,7 @@ const { values: opt, positionals: [cmd, ...args] } = parseArgs({
   options: {
     voice: { type: 'string' }, out: { type: 'string' }, denoise: { type: 'boolean' }, to: { type: 'string' }, from: { type: 'string' },
     model: { type: 'string' }, spend: { type: 'string' }, estimate: { type: 'boolean' }, json: { type: 'boolean' },
+    set: { type: 'string', multiple: true },
   },
 })
 const die = msg => { console.error(`error: ${msg}`); process.exit(1) }
@@ -119,7 +120,7 @@ function cutPoints(file, duration, max = 290) {
 // Voice Changer v2, v1 deprecated; 1,000 credits a minute like v1, its docs of 2026-12-12; 300 s a call: longer sounds
 // go in pieces cut in silences), back on the video when it is one
 async function voiceChange(file) {
-  if (!opt.voice) die('usage: voice-change <file> --voice <voice_id> [--out <file>] [--denoise] [--spend <credits>] (voices lists the voice ids)')
+  if (!opt.voice) die('usage: voice-change <file> --voice <voice_id> [--out <file>] [--denoise] [--set voice_changer_mode=singing] [--spend <credits>] (voices lists the voice ids)')
   const p = soundOf(file), credits = Math.ceil((p.duration / 60) * 1000)
   spendGate(credits, `voice change of ${ms(p.duration)} s`)
   const before = await subscription(), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'voice-change-'))
@@ -127,7 +128,9 @@ async function voiceChange(file) {
   for (let i = 0; i < bounds.length - 1; i++) {
     const piece = path.join(tmp, `in-${i}.mp3`), made = path.join(tmp, `out-${i}.mp3`), form = new FormData()
     run('ffmpeg', ['-y', '-v', 'error', '-ss', `${bounds[i]}`, '-t', `${bounds[i + 1] - bounds[i]}`, '-i', file, '-vn', '-ac', '1', '-b:a', '192k', piece])
-    for (const [k, v] of Object.entries({ model_id: 'eleven_voice_changer_v2', remove_background_noise: `${!!opt.denoise}` })) form.append(k, v)
+    // --set key=value: Voice Changer v2's controls (voice_changer_mode, pitch_shift_semitones, target_accent…)
+    const controls = Object.fromEntries((opt.set ?? []).map(x => x.split(/=(.*)/s).slice(0, 2)))
+    for (const [k, v] of Object.entries({ model_id: 'eleven_voice_changer_v2', remove_background_noise: `${!!opt.denoise}`, ...controls })) form.append(k, v)
     form.append('audio', await fs.openAsBlob(piece), 'audio.mp3')
     console.log(`voice change ${i + 1}/${bounds.length - 1}…`)
     // 128 kb/s on every plan: 192 needs the Creator tier (403 output_format_not_allowed)

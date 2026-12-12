@@ -665,7 +665,18 @@
         "images": "image_urls[]",
         "aspect_ratio": "aspect_ratio"
       },
+      "note": "aspect_ratio required; auto only with an input image; segment edit (task_id + mask) not offered",
+      "segments": {
+        "map": "grok-imagine-image-2-0/segment-map",
+        "edit": "grok-imagine-image-2-0/segment-edit"
+      },
       "price": [
+        {
+          "when": {
+            "segments": true
+          },
+          "row": "grok-imagine-image-2-0, segment-edit"
+        },
         {
           "when": {
             "mode": "refs"
@@ -675,8 +686,7 @@
         {
           "row": "grok-imagine-image-2-0, Text to Image"
         }
-      ],
-      "note": "aspect_ratio required; auto only with an input image; segment edit (task_id + mask) not offered"
+      ]
     },
     {
       "id": "topaz/image-upscale",
@@ -740,11 +750,24 @@
           "key": "output_format",
           "values": ["auto","png","jpeg","webp"],
           "default": "auto"
+        },
+        {
+          "key": "video_url",
+          "label": "Reference video link",
+          "type": "text",
+          "hint": "a public YouTube link (or a video file under Inputs), up to 10 minutes; not with a painted area"
         }
       ],
-      "skip": {
-        "video_url": "a reference video for an image (YouTube or a file): the image tools send images only",
-        "mask_url": "a separate black-and-white mask file: the engine paints the area on the image itself"
+      "mask": {
+        "key": "mask_url",
+        "color": "white",
+        "set": {
+          "aspect_ratio": "auto"
+        },
+        "drop": ["background"]
+      },
+      "video_ref": {
+        "key": "video_url"
       },
       "price": [
         {
@@ -1368,12 +1391,62 @@
         "aspect_ratio": "aspect_ratio",
         "background": "background"
       },
-      "note": "1K only, PNG",
-      "skip": {
-        "output_format": "PNG, or a GIF without images: GIF is not offered",
-        "frame_count": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
-        "frame_duration_ms": "a GIF setting: GIF is not offered (its settings only go with output_format gif)"
-      },
+      "note": "1K only; PNG, or a GIF made from words",
+      "options": [
+        {
+          "key": "output_format",
+          "label": "File",
+          "type": "choice",
+          "values": [
+            {
+              "value": "png",
+              "label": "PNG"
+            },
+            {
+              "value": "gif",
+              "label": "GIF",
+              "icon": "film",
+              "text_only": true
+            }
+          ],
+          "default": "png",
+          "hint": "GIF from words only: a few frames drawn as one sheet"
+        },
+        {
+          "key": "frame_count",
+          "label": "Frames",
+          "type": "choice",
+          "values": [
+            {
+              "value": "auto",
+              "label": "Auto"
+            },
+            "4",
+            "9",
+            "16",
+            "25",
+            "36",
+            "64"
+          ],
+          "default": "auto",
+          "when": {
+            "output_format": "gif"
+          }
+        },
+        {
+          "key": "frame_duration_ms",
+          "label": "Each frame",
+          "type": "number",
+          "min": 20,
+          "max": 2000,
+          "step": 10,
+          "default": null,
+          "hint": "in ms, 20 to 2000; empty: the model chooses",
+          "when": {
+            "output_format": "gif"
+          }
+        }
+      ],
       "price": [
         {
           "when": {
@@ -1414,8 +1487,87 @@
       "options": [
         {
           "key": "output_format",
-          "values": ["png","jpeg","webp"],
-          "default": "png"
+          "label": "File",
+          "type": "choice",
+          "values": [
+            {
+              "value": "png",
+              "label": "PNG"
+            },
+            {
+              "value": "jpeg",
+              "label": "JPEG"
+            },
+            {
+              "value": "webp",
+              "label": "WebP"
+            },
+            {
+              "value": "gif",
+              "label": "GIF",
+              "icon": "film"
+            },
+            {
+              "value": "svg",
+              "label": "SVG",
+              "icon": "pen-tool"
+            }
+          ],
+          "default": "png",
+          "hint": "GIF: a few frames drawn as one sheet; SVG: drawn again as vectors by a language model"
+        },
+        {
+          "key": "frame_count",
+          "label": "Frames",
+          "type": "slider",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "default": 9,
+          "when": {
+            "output_format": "gif"
+          }
+        },
+        {
+          "key": "frame_duration_ms",
+          "label": "Each frame",
+          "type": "slider",
+          "min": 20,
+          "max": 2000,
+          "step": 10,
+          "default": 200,
+          "unit": " ms",
+          "when": {
+            "output_format": "gif"
+          }
+        },
+        {
+          "key": "svg_model",
+          "send": "svg.model",
+          "label": "Drawn by",
+          "type": "choice",
+          "values": [
+            {
+              "value": "gpt-5.6-luna",
+              "label": "GPT-5.6 Luna",
+              "icon": "rabbit"
+            },
+            {
+              "value": "gpt-5.6-terra",
+              "label": "GPT-5.6 Terra",
+              "icon": "gauge"
+            },
+            {
+              "value": "gpt-6-sol",
+              "label": "GPT-6 Sol",
+              "icon": "gem"
+            }
+          ],
+          "default": "gpt-5.6-luna",
+          "hint": "the language model that writes the SVG, billed by its tokens",
+          "when": {
+            "output_format": "svg"
+          }
         },
         {
           "key": "complexity",
@@ -1443,16 +1595,76 @@
           "hint": "JPEG or WebP only: 100 keeps every detail"
         }
       ],
+      "mask": {
+        "key": "mask_url",
+        "color": "alpha",
+        "not": {
+          "output_format": ["gif","svg"]
+        }
+      },
       "skip": {
-        "mask_url": "a separate black-and-white mask file: the engine paints the area on the image itself",
-        "markup": "a drawing laid over the first image: the painted area goes on the image itself",
-        "svg": "an SVG drawn by a language model, billed by its own tokens: not offered",
-        "size": "a GIF frame size: GIF is not offered",
-        "frame_count": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
-        "frame_duration_ms": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
+        "size": "a GIF frame size: auto (512 by 512) takes 2 to 16 frames",
+        "markup": "a drawing laid over the first image: a painted area goes as a mask",
         "moderation": "the provider's moderation, left at its default"
       },
       "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "output_format": "svg",
+            "svg_model": "gpt-5.6-luna"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Output","gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Input","gpt-image-2-6-sunburst, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-5.6-luna writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "output_format": "svg",
+            "svg_model": "gpt-5.6-luna"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Output","gpt-image-2-6-sunburst, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-5.6-luna writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "output_format": "svg",
+            "svg_model": "gpt-5.6-terra"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Output","gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Input","gpt-image-2-6-sunburst, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-5.6-terra writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "output_format": "svg",
+            "svg_model": "gpt-5.6-terra"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Output","gpt-image-2-6-sunburst, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-5.6-terra writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "output_format": "svg",
+            "svg_model": "gpt-6-sol"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Output","gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Input","gpt-image-2-6-sunburst, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-6-sol writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "output_format": "svg",
+            "svg_model": "gpt-6-sol"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-sunburst, text-to-image / image-to-image, Image Output","gpt-image-2-6-sunburst, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-6-sol writes the SVG with, its tokens counted only once it is done"
+        },
         {
           "when": {
             "mode": "refs"
@@ -1494,8 +1706,87 @@
       "options": [
         {
           "key": "output_format",
-          "values": ["png","jpeg","webp"],
-          "default": "png"
+          "label": "File",
+          "type": "choice",
+          "values": [
+            {
+              "value": "png",
+              "label": "PNG"
+            },
+            {
+              "value": "jpeg",
+              "label": "JPEG"
+            },
+            {
+              "value": "webp",
+              "label": "WebP"
+            },
+            {
+              "value": "gif",
+              "label": "GIF",
+              "icon": "film"
+            },
+            {
+              "value": "svg",
+              "label": "SVG",
+              "icon": "pen-tool"
+            }
+          ],
+          "default": "png",
+          "hint": "GIF: a few frames drawn as one sheet; SVG: drawn again as vectors by a language model"
+        },
+        {
+          "key": "frame_count",
+          "label": "Frames",
+          "type": "slider",
+          "min": 2,
+          "max": 16,
+          "step": 1,
+          "default": 9,
+          "when": {
+            "output_format": "gif"
+          }
+        },
+        {
+          "key": "frame_duration_ms",
+          "label": "Each frame",
+          "type": "slider",
+          "min": 20,
+          "max": 2000,
+          "step": 10,
+          "default": 200,
+          "unit": " ms",
+          "when": {
+            "output_format": "gif"
+          }
+        },
+        {
+          "key": "svg_model",
+          "send": "svg.model",
+          "label": "Drawn by",
+          "type": "choice",
+          "values": [
+            {
+              "value": "gpt-5.6-luna",
+              "label": "GPT-5.6 Luna",
+              "icon": "rabbit"
+            },
+            {
+              "value": "gpt-5.6-terra",
+              "label": "GPT-5.6 Terra",
+              "icon": "gauge"
+            },
+            {
+              "value": "gpt-6-sol",
+              "label": "GPT-6 Sol",
+              "icon": "gem"
+            }
+          ],
+          "default": "gpt-5.6-luna",
+          "hint": "the language model that writes the SVG, billed by its tokens",
+          "when": {
+            "output_format": "svg"
+          }
         },
         {
           "key": "complexity",
@@ -1523,16 +1814,76 @@
           "hint": "JPEG or WebP only: 100 keeps every detail"
         }
       ],
+      "mask": {
+        "key": "mask_url",
+        "color": "alpha",
+        "not": {
+          "output_format": ["gif","svg"]
+        }
+      },
       "skip": {
-        "mask_url": "a separate black-and-white mask file: the engine paints the area on the image itself",
-        "markup": "a drawing laid over the first image: the painted area goes on the image itself",
-        "svg": "an SVG drawn by a language model, billed by its own tokens: not offered",
-        "size": "a GIF frame size: GIF is not offered",
-        "frame_count": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
-        "frame_duration_ms": "a GIF setting: GIF is not offered (its settings only go with output_format gif)",
+        "size": "a GIF frame size: auto (512 by 512) takes 2 to 16 frames",
+        "markup": "a drawing laid over the first image: a painted area goes as a mask",
         "moderation": "the provider's moderation, left at its default"
       },
       "price": [
+        {
+          "when": {
+            "mode": "refs",
+            "output_format": "svg",
+            "svg_model": "gpt-5.6-luna"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-flare, text-to-image / image-to-image, Image Output","gpt-image-2-6-flare, text-to-image / image-to-image, Image Input","gpt-image-2-6-flare, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-5.6-luna writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "output_format": "svg",
+            "svg_model": "gpt-5.6-luna"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-flare, text-to-image / image-to-image, Image Output","gpt-image-2-6-flare, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-5.6-luna writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "output_format": "svg",
+            "svg_model": "gpt-5.6-terra"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-flare, text-to-image / image-to-image, Image Output","gpt-image-2-6-flare, text-to-image / image-to-image, Image Input","gpt-image-2-6-flare, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-5.6-terra writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "output_format": "svg",
+            "svg_model": "gpt-5.6-terra"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-flare, text-to-image / image-to-image, Image Output","gpt-image-2-6-flare, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-5.6-terra writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "mode": "refs",
+            "output_format": "svg",
+            "svg_model": "gpt-6-sol"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-flare, text-to-image / image-to-image, Image Output","gpt-image-2-6-flare, text-to-image / image-to-image, Image Input","gpt-image-2-6-flare, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-6-sol writes the SVG with, its tokens counted only once it is done"
+        },
+        {
+          "when": {
+            "output_format": "svg",
+            "svg_model": "gpt-6-sol"
+          },
+          "tokens": "gpt",
+          "row": ["gpt-image-2-6-flare, text-to-image / image-to-image, Image Output","gpt-image-2-6-flare, text-to-image / image-to-image, Text Input"],
+          "plus": "plus what gpt-6-sol writes the SVG with, its tokens counted only once it is done"
+        },
         {
           "when": {
             "mode": "refs"
@@ -1611,8 +1962,10 @@
         },
         "enhance_prompt"
       ],
-      "skip": {
-        "mask_url": "a separate black-and-white mask file: the engine paints the area on the image itself"
+      "mask": {
+        "key": "mask_url",
+        "color": "white",
+        "alone": true
       },
       "price": [
         {
@@ -2843,6 +3196,79 @@
           "row": "ideogram v3, text-to-image, BALANCED"
         }
       ]
+    },
+    {
+      "id": "ideogram/v3-edit",
+      "lab": "Ideogram",
+      "name": "V3 Edit",
+      "kie": "ideogram/v3-edit",
+      "role": "edit",
+      "max_images": 1,
+      "references": 1,
+      "quality": null,
+      "background": null,
+      "seed": true,
+      "fields": {
+        "prompt": "prompt",
+        "images": "image_url",
+        "seed": "seed"
+      },
+      "note": "changes a painted area only (Inpaint), the image and its mask at the same size",
+      "mask": {
+        "key": "mask_url",
+        "color": "black",
+        "required": true
+      },
+      "options": [
+        {
+          "key": "rendering_speed",
+          "label": "Speed",
+          "type": "choice",
+          "values": [
+            {
+              "value": "TURBO",
+              "label": "Turbo",
+              "icon": "rabbit"
+            },
+            {
+              "value": "BALANCED",
+              "label": "Balanced",
+              "icon": "gauge"
+            },
+            {
+              "value": "QUALITY",
+              "label": "Quality",
+              "icon": "gem"
+            }
+          ],
+          "default": "BALANCED",
+          "hint": "Quality is slower and dearer"
+        },
+        {
+          "key": "expand_prompt",
+          "label": "Prompt rewrite",
+          "type": "switch",
+          "default": true,
+          "hint": "the model writes the prompt out richer"
+        }
+      ],
+      "price": [
+        {
+          "when": {
+            "rendering_speed": "TURBO"
+          },
+          "row": "ideogram v3-edit, image-to-image, TURBO"
+        },
+        {
+          "when": {
+            "rendering_speed": "QUALITY"
+          },
+          "row": "ideogram v3-edit, image-to-image, QUALITY"
+        },
+        {
+          "row": "ideogram v3-edit, image-to-image, BALANCED"
+        }
+      ]
     }
   ],
   "video": [
@@ -3378,12 +3804,18 @@
           "1080p": "1080"
         }
       },
-      "audio_seconds": { "max": 60 },
+      "audio_seconds": {
+        "max": 60
+      },
       "note": "audio under 60 s (15 s or less advised); prompt 300 characters; output keeps the photo's ratio",
       "options": ["pe_fast_mode"],
       "masks": {
         "key": "mask_url",
         "max": 5
+      },
+      "detect": {
+        "subjects": "omnihuman-1-5/subject-detection",
+        "person": "omnihuman-1-5/human-identification"
       },
       "price": [
         {
@@ -6025,7 +6457,27 @@
       "skip": {
         "character_ids": "ids made by Kie's character endpoint, not by this API"
       },
+      "extend": {
+        "model": "google/gemini-omni-flash-1-2-extend",
+        "resolutions": ["360p","720p"],
+        "durations": [3,4,5,6,7,8,9,10],
+        "references": 3
+      },
       "price": [
+        {
+          "when": {
+            "extend": true,
+            "resolution": "360p"
+          },
+          "row": "google/gemini-omni-flash-1-2-extend, video, 360p"
+        },
+        {
+          "when": {
+            "extend": true,
+            "resolution": "720p"
+          },
+          "row": "google/gemini-omni-flash-1-2-extend, video, 720p"
+        },
         {
           "when": {
             "resolution": "360p"
@@ -10141,12 +10593,6 @@
     }
   ],
   "left": {
-    "kie/nsfw-moderation": "a moderation verdict (pass or block) on a text or an image, not an image",
-    "grok-imagine-image-2-0/segment-map": "a step of Segment Edit (the segments of an image, free): Segment Edit then needs that task's id and the segments' numbers, which the dashboard cannot pick yet",
-    "grok-imagine-image-2-0/segment-edit": "edits the segments of a Segment Map task by their numbers: the dashboard cannot pick them yet",
-    "ideogram/v3-edit": "needs a separate black-and-white mask file: the engine paints the area on the image itself",
-    "google/gemini-omni-flash-1-2-extend": "extends a Gemini Omni 1.2 video by its Kie task id (360p or 720p): Extend makes the next shot from the last frame",
-    "omnihuman-1-5/subject-detection": "a step of OmniHuman 1.5 (who speaks in a photo): its masks are painted in the dashboard",
-    "omnihuman-1-5/human-identification": "a step of OmniHuman 1.5 (whether a photo shows a person): not a video"
+    "kie/nsfw-moderation": "a moderation verdict (pass or block) on a text or an image, not an image"
   }
 }

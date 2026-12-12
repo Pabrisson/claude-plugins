@@ -1,26 +1,27 @@
 {
-  "about": "Why each recommended model is recommended, factual and short, shown under it in the model list and given by media.mjs tools. A tool's own `why` wins for its models. Ranks from Artificial Analysis' leaderboards, October 2026 (never cited in the lines)",
+  "about": "Why each recommended model is recommended, factual and short, shown under it in the model list and given by media.mjs tools. A tool's own `why` wins for its models. Ranks from Artificial Analysis' leaderboards, December 2026 (never cited in the lines)",
   "image": {
-    "openai/gpt-image-2.5-sunburst": "#1 in text to image and in image editing",
-    "google/gemini-nano-banana-2.1": "#4 in text to image, #6 in editing, at a third of the price, up to 4K",
-    "microsoft/mai-image-2.6": "#5 in text to image, #4 in editing, at a low price",
-    "x-ai/grok-imagine-image-2.0": "#6 in text to image, among the cheapest of the top ten",
-    "bytedance-seed/seedream-5-0-pro": "#9 in editing, up to 10 reference images",
+    "openai/gpt-image-2.6-sunburst": "#1 in text to image, #2 in image editing",
+    "google/gemini-nano-banana-3": "#5 in text to image and in editing, at a sixth of the price, up to 8K",
+    "microsoft/mai-image-2.7": "#1 in image editing, #6 in text to image, at a low price",
+    "kwaivgi/kling-image-4.0": "#7 in editing, #10 in text to image, up to 8K",
+    "black-forest-labs/flux-3-1-image": "#8 in text to image, #9 in editing",
+    "bytedance-seed/seedream-5-5": "#11 in editing, #17 in text to image, at about two cents",
     "bytedance-seed/seedream-5-0-lite": "2K to 4K at a few cents",
-    "black-forest-labs/flux-3-image": "#13 in text to image, up to 4K",
     "recraft/recraft-v4-styles": "Draws in a style taken from your images, for a Library style",
     "recraft/recraft-v4-styles-pro": "Recraft's style references, Pro, for a Library style",
-    "openai/gpt-image-2.5-flare": "#2 in text to image, #3 in editing, a transparent background",
     "topaz/image-upscale": "A dedicated upscaler, the image itself kept",
-    "recraft/remove-background": "A dedicated cut-out model, transparent PNG, a fraction of a cent"
+    "recraft/remove-background": "A dedicated cut-out model, transparent PNG, a fraction of a cent",
+    "openai/gpt-image-2.6-flare": "#2 in text to image, #3 in editing, a transparent background"
   },
   "video": {
-    "minimax/hailuo-3": "#3 in text to video, #4 in image to video, at a fraction of the price, both frames, sound",
-    "alibaba/wan-3.0": "#1 in text to video, up to 30 s, sound",
-    "bytedance/seedance-2.5": "#1 in image to video, #4 in text to video, up to 30 references, sound, the dearest",
-    "kwaivgi/kling-4.0": "Kling's newest, not ranked yet, Elements, Library voices, middle frames, up to 30 s",
-    "heygen/heygen-video-1": "#6 in text and in image to video, the cheapest of the top ten, from a first frame",
-    "google/veo-3.1-fast": "Google's Veo 3.1, first and last frames, sound, up to 4K",
+    "minimax/hailuo-3": "#5 in text to video, #8 in image to video, at a fraction of the price, both frames, sound",
+    "alibaba/wan-3.0": "#3 in text to video, up to 30 s, sound",
+    "bytedance/seedance-2.5": "#3 in image to video, #7 in text to video, up to 30 references, sound, the dearest",
+    "kwaivgi/kling-4.0": "#7 in image to video, #13 in text to video, Elements, Library voices, middle frames, up to 30 s",
+    "google/gemini-omni-1.2-flash": "#9 in text to video, sound, at a low price",
+    "heygen/heygen-video-1": "#9 in image to video, #12 in text to video, the cheapest of the top ten, from a first frame",
+    "bytedance/seedance-2.5-flash": "#10 in image to video, at about a quarter of Seedance 2.5's price, up to 720p",
     "black-forest-labs/flux-video-edit": "The cheapest video edit",
     "runway/aleph-2": "Carries an edited keyframe through the whole shot",
     "bytedance/seedance-2.0-mini": "Edits the video itself at a low price, up to 720p",
@@ -36,12 +37,12 @@
     "alibaba/wan-2.2-s2v-turbo": "Made for it: an image moved by a voice or a song, up to 7.5 s, from $0.06 a second"
   },
   "audio": {
-    "eleven_v4": "ElevenLabs' newest, audio tags, dialogues, 90+ languages",
-    "elevenlabs/eleven-v4": "ElevenLabs' newest by the router, audio tags, 90+ languages",
-    "elevenlabs/eleven-v3": "ElevenLabs' most expressive, audio tags, dialogues on Kie",
-    "google/gemini-3.8-flash-tts": "70 voices, a style in words, dialogues of two",
-    "bytedance-seed/seed-audio-1-0": "ByteDance's voice model",
-    "minimax/speech-2.8-hd": "MiniMax's HD voices at a low price",
+    "eleven_v4": "ElevenLabs' newest, #3 in text to speech, audio tags, dialogues, 90+ languages",
+    "qwen/qwen-audio-3.1-tts-plus": "#1 in text to speech, at a quarter of Eleven v4's price",
+    "elevenlabs/eleven-v4-turbo": "#2 in text to speech, at half the price of v4",
+    "elevenlabs/eleven-v4": "#3 in text to speech, by the router, audio tags, 90+ languages",
+    "google/gemini-3.8-flash-tts": "#8 in text to speech, 70 voices, a style in words, dialogues of two",
+    "speechify/simba-3.5": "#7 in text to speech, the lowest price of the top ten",
     "suno/v6": "Suno's newest, full songs with vocals up to 6 min, 2 takes a request",
     "google/lyria-3-pro-preview": "Google's music model, full songs in 48 kHz, its lyrics as text",
     "suno/sounds": "Sounds and loops with their tempo and key",
@@ -53,6 +54,6 @@
     "eleven_stem_separation": "ElevenLabs' split of any song: voice and music, or 6 tracks",
     "eleven_ttv_v3": "ElevenLabs' newest voice design, from words and a clip to start from",
     "eleven_voice_remix": "ElevenLabs' remix of a voice in words",
-    "scribe_v2": "ElevenLabs' transcription, 90+ languages, who speaks, sound events"
+    "scribe_v3": "#3 in speech to text, fewer errors than v2 at a lower price, 90+ languages, who speaks, sound events"
   }
 }

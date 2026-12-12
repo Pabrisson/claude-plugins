@@ -183,14 +183,14 @@ test('Elements: typed, from files or results; an @name says what it is and where
   assert.match((await cli('elements', 'add', 'Mo', at('a.png'), '--type', 'character')).err, /make another view from it with character \(media\.mjs image --tool character --in references=<its image>/)
   assert.match((await cli('elements', 'add', 'Mo', ...two(), '--type', 'character', '--words', 'a tall man, grey beard')).out, /^@Mo: character, 2 images · a tall man, grey beard$/m)
   // a result joins it by its generation's id; the same file twice is kept once
-  await cli('image', '--prompt', 'a jacket', '--model', 'fake/img', '--spend', '1')
-  const jacket = media().filter(d => d.includes('-free-')).sort().at(-1)
+  // the job just made, told from the ones before (two made in the same second sort by their random end)
+  const made = async (...argv) => { const before = media(); await cli(...argv); return media().find(d => !before.includes(d)) }
+  const jacket = await made('image', '--prompt', 'a jacket', '--model', 'fake/img', '--spend', '1')
   assert.match((await cli('elements', 'add', 'Veste', at('b.png'), '--type', 'outfit', '--from', jacket)).out, /^@Veste: outfit, 2 images$/m)
   assert.match((await cli('elements', 'add', 'Veste', '--from', jacket)).out, /^@Veste: outfit, 2 images$/m)
   assert.ok(fs.existsSync(at('elements', 'Veste', `${jacket}-out-1.png`)))
   // two results, both out-1.png of their job, are two images
-  await cli('image', '--prompt', 'a jacket, back view', '--model', 'fake/img', '--spend', '1')
-  const back = media().filter(d => d.includes('-free-')).sort().at(-1)
+  const back = await made('image', '--prompt', 'a jacket, back view', '--model', 'fake/img', '--spend', '1')
   assert.match((await cli('elements', 'add', 'Duo', '--type', 'outfit', '--from', `${jacket},${back}`)).out, /^@Duo: outfit, 2 images$/m)
   await cli('elements', 'remove', 'Duo')
   assert.match((await cli('elements', 'add', 'Acme', ...two(), '--type', 'brand', '--colors', '#0E2A47, #F2B134', '--font', 'Inter')).out, /^@Acme: brand, 2 images · #0E2A47 #F2B134$/m)
@@ -201,7 +201,8 @@ test('Elements: typed, from files or results; an @name says what it is and where
     + 'Acme (the brand in images 6 to 7: its logo reproduced exactly, its colors #0E2A47, #F2B134, the typeface Inter) on the wall, by @nobody. Mo smiles. Keep everything else identical.')
   // a style is picked in a Style field, never cited
   assert.equal((await est('image', '--model', 'fake/img', '--prompt', 'a fox in @Ink')).prompt, 'a fox in @Ink')
-  // the model's count holds them too
+  // the model's count holds them too (@Lulu made here too: this test runs alone as well)
+  await cli('elements', 'add', 'Lulu', ...two())
   assert.match((await cli('image', '--tool', 'free-edit', '--model', 'fake/img', '--in', `image=${at('a.png')}`, '--prompt', '@Mo @Veste @Acme @Lulu', '--estimate')).err, /Fake: Image takes 8 reference images, this asks for 9/)
   // a video model counts its reference images apart from its frames
   assert.match((await est('video', '--model', 'fake/vid', '--prompt', '@Mo runs')).prompt, /^Mo \(the character in reference images 1 to 2, a tall man, grey beard\) runs/)
@@ -705,14 +706,14 @@ test('a voice designed or remixed: 3 previews, one kept as a voice of the accoun
 
 test('transcribe: a clip\'s words as text and captions, each speaker\'s turn; its text given, those words timed', async () => {
   const est = JSON.parse((await cli('audio', '--tool', 'transcribe', '--in', `clip=${at('talk.mp4')}`, '--estimate')).out)
-  assert.deepEqual([est.model, est.estimate.amount, est.estimate.known], ['scribe_v2', 2, true])
+  assert.deepEqual([est.model, est.estimate.amount, est.estimate.known], ['scribe_v3', 2, true])
   // keyterms: a quarter more
   assert.equal(JSON.parse((await cli('audio', '--tool', 'transcribe', '--in', `clip=${at('talk.mp4')}`, '--field', 'keyterms=Lucie', '--estimate')).out).estimate.amount, 3)
   const r = await cli('audio', '--tool', 'transcribe', '--in', `clip=${at('talk.mp4')}`, '--field', 'keyterms=Kie.ai, Lucie', '--option', 'diarize=on', '--spend', '4')
   assert.equal(r.code, 0, r.err)
   const f = sent('/el/v1/speech-to-text').form
   // a video sends its sound alone
-  for (const x of [/name="model_id"\r\n\r\nscribe_v2/, /name="keyterms"\r\n\r\nKie\.ai\r\n[\s\S]*name="keyterms"\r\n\r\nLucie/, /name="diarize"\r\n\r\ntrue/, /filename="sound-\w+\.mp3"/]) assert.match(f, x)
+  for (const x of [/name="model_id"\r\n\r\nscribe_v3/, /name="keyterms"\r\n\r\nKie\.ai\r\n[\s\S]*name="keyterms"\r\n\r\nLucie/, /name="diarize"\r\n\r\ntrue/, /filename="sound-\w+\.mp3"/]) assert.match(f, x)
   assert.deepEqual(jobIn(r).outputs, ['transcript.txt', 'captions.srt', 'words.json'])
   assert.equal(fs.readFileSync(path.join(madeIn(r), 'transcript.txt'), 'utf8'), 'Speaker 1: Hello there.\n\nSpeaker 2: How are you?\n')
   assert.equal(fs.readFileSync(path.join(madeIn(r), 'captions.srt'), 'utf8'), '1\n00:00:00,000 --> 00:00:00,800\nHello there.\n\n2\n00:00:01,600 --> 00:00:02,400\nHow are you?\n')
@@ -735,6 +736,19 @@ test('change voice: through eleven.mjs and ElevenLabs, in credits; their dollars
   const line = ledger().at(-1)
   assert.deepEqual([line.provider, line.unit, line.actual, line.actual_known, line.usd], ['elevenlabs', 'credits', 50, true, 0.01])
   assert.match(fake.calls.find(c => c.path.startsWith('/el/v1/voice-changer/v1')).path, /output_format=mp3_44100_128/)
+  // Voice Changer v2's controls: sent away from their defaults only, each in its mode (an accent speaks, a pitch sings)
+  const changed = async (...fields) => {
+    const x = await cli('audio', '--tool', 'change-voice', '--in', `clip=${at('talk.mp4')}`, '--voice', 'v1', ...fields.flatMap(f => ['--field', f]), '--spend', '50')
+    assert.equal(x.code, 0, x.err)
+    return fake.calls.filter(c => c.path.startsWith('/el/v1/voice-changer/v1')).at(-1).form
+  }
+  let form = await changed('accent=british', 'accent_strength=0.6', 'cadence=0.3')
+  for (const [k, v] of [['target_accent', 'british'], ['accent_strength', '0.6'], ['cadence_strength', '0.3']]) assert.match(form, new RegExp(`name="${k}"\r\n\r\n${v}\r\n`))
+  assert.doesNotMatch(form, /voice_changer_mode|pitch_shift_semitones|melody_strength/)
+  form = await changed('mode=singing', 'pitch=-5')
+  assert.match(form, /name="voice_changer_mode"\r\n\r\nsinging\r\n[\s\S]*name="pitch_shift_semitones"\r\n\r\n-5\r\n/)
+  assert.doesNotMatch(form, /target_accent|accent_strength|cadence_strength/)
+  assert.match((await cli('audio', '--tool', 'change-voice', '--in', `clip=${at('talk.mp4')}`, '--voice', 'v1', '--field', 'pitch=2', '--estimate')).err, /--field pitch \(Pitch\) only goes with --field mode=singing/)
   // a voice of the Library: priced like any, put on ElevenLabs when the job runs (this fake account cannot clone)
   await cli('elements', 'add', 'Narr', at('voice.mp3'), '--type', 'voice')
   assert.match((await cli('audio', '--tool', 'change-voice', '--in', `clip=${at('talk.mp4')}`, '--voice', '@Narr')).err, /: 50 credits · \$0\.01 \(voice change/)
@@ -791,9 +805,12 @@ test('draft: the agent\'s prompt for the composer, nothing generated; credits: b
   const d = JSON.parse(fs.readFileSync(at('.cache', 'drafts.json'), 'utf8')).video
   assert.deepEqual([d.tool, d.prompt], ['orbit', 'slow orbit around the vase'])
   assert.equal(media().length, before)
+  // (the plan set here, and what is left whatever the tests before spent: its dollars at the Starter plan's rate)
+  await cli('setup', 'set', 'elevenlabs.plan=starter')
   const c = await cli('credits')
   assert.match(c.out, /openrouter: \$13\.71 left on the account, \$18\.62 left on this key, \$1\.38 used this month/)
-  assert.match(c.out, /elevenlabs: 8,900 credits · \$1\.78 left of 10000/)
+  const [, left, usd] = /elevenlabs: ([\d,]+) credits · \$([\d.]+) left of 10000/.exec(c.out) ?? assert.fail(c.out)
+  assert.equal(+usd, Math.round(+left.replace(/,/g, '') * 0.0002 * 100) / 100)
   assert.match(c.out, /openrouter this month here: \$\d+\.\d+/)
 })
 

@@ -5,15 +5,23 @@
     "inputs": [{ "key": "voice_clips", "kind": "audio", "label": "Voice to clone", "optional": true, "multiple": true }],
     "fields": [{ "key": "instructions", "label": "How it sounds", "type": "style", "options": "voice-styles", "for": "voice" }],
     "template": "{prompt}",
-    "models": ["eleven_v4", "elevenlabs/eleven-v4", "google/gemini-3.8-flash-tts", "bytedance-seed/seed-audio-1-0", "minimax/speech-2.8-hd"],
-    "also": ["eleven_v3", "eleven_v4_turbo", "eleven_multilingual_v2", "eleven_flash_v2_5", "elevenlabs/eleven-v3", "elevenlabs/eleven-v4-turbo", "elevenlabs/eleven-multilingual-v2", "elevenlabs/eleven-flash-v2.5"],
-    "kie": { "models": ["eleven_v4", "elevenlabs/eleven-v3", "google/gemini-3.8-flash-tts"], "also": ["eleven_v3", "eleven_v4_turbo", "eleven_multilingual_v2", "elevenlabs/eleven-multilingual-v2", "elevenlabs/eleven-turbo-v2.5", "google/gemini-3.8-flash-lite-tts", "elevenlabs/eleven-v4", "elevenlabs/eleven-v4-turbo"] }
+    "models": ["eleven_v4", "qwen/qwen-audio-3.1-tts-plus", "elevenlabs/eleven-v4-turbo", "elevenlabs/eleven-v4", "google/gemini-3.8-flash-tts", "speechify/simba-3.5"],
+    "also": ["eleven_v4_turbo", "eleven_v3", "eleven_multilingual_v2", "eleven_flash_v2_5", "elevenlabs/eleven-v3", "elevenlabs/eleven-multilingual-v2", "elevenlabs/eleven-flash-v2.5", "bytedance-seed/seed-audio-1-0", "minimax/speech-2.8-hd"],
+    "kie": { "models": ["eleven_v4", "elevenlabs/eleven-v4-turbo", "elevenlabs/eleven-v4", "google/gemini-3.8-flash-tts"], "also": ["eleven_v4_turbo", "eleven_v3", "eleven_multilingual_v2", "elevenlabs/eleven-v3", "elevenlabs/eleven-multilingual-v2", "elevenlabs/eleven-turbo-v2.5", "google/gemini-3.8-flash-lite-tts"] }
   },
   {
     "id": "change-voice", "label": "Change voice", "group": "Voice", "mode": "edit", "icon": "repeat",
     "description": "Another voice on a clip, same delivery: pauses, emotion and rhythm are kept. ElevenLabs.",
     "inputs": [{ "key": "clip", "kind": "media", "label": "Clip (audio or video)" }],
-    "fields": [{ "key": "denoise", "label": "Background noise", "type": "choice", "options": [{ "value": "keep", "icon": "volume-2" }, { "value": "remove", "icon": "volume-x" }], "default": "keep" }],
+    "fields": [
+      { "key": "denoise", "label": "Background noise", "type": "choice", "options": [{ "value": "keep", "icon": "volume-2" }, { "value": "remove", "icon": "volume-x" }], "default": "keep" },
+      { "key": "mode", "label": "Mode", "type": "choice", "options": [{ "value": "speech", "label": "Speech", "icon": "speech" }, { "value": "singing", "label": "Singing", "icon": "mic-vocal" }], "default": "speech" },
+      { "key": "pitch", "label": "Pitch", "type": "number", "min": -24, "max": 24, "step": 1, "unit": " st", "default": 0, "when": { "mode": "singing" } },
+      { "key": "accent", "label": "Accent", "type": "select", "options": [{ "value": "own", "label": "The voice's own" }, { "value": "american", "label": "American" }, { "value": "british", "label": "British" }, { "value": "australian", "label": "Australian" }, { "value": "canadian", "label": "Canadian" }, { "value": "indian", "label": "Indian" }, { "value": "nigerian", "label": "Nigerian" }, { "value": "scottish", "label": "Scottish" }, { "value": "south_african", "label": "South African" }], "default": "own", "when": { "mode": "speech" } },
+      { "key": "accent_strength", "label": "Accent strength", "type": "number", "min": 0, "max": 1, "step": 0.05, "default": 0, "when": { "mode": "speech" } },
+      { "key": "melody", "label": "Melody of the voice", "type": "number", "min": 0, "max": 1, "step": 0.05, "default": 0, "when": { "mode": "speech" } },
+      { "key": "cadence", "label": "Pace of the voice", "type": "number", "min": 0, "max": 1, "step": 0.05, "default": 0, "when": { "mode": "speech" } }
+    ],
     "template": "",
     "provider": "elevenlabs"
   },
@@ -198,7 +206,7 @@
       { "key": "text", "label": "Its text", "type": "lines", "placeholder": "optional: the words said, to time them exactly", "optional": true },
       { "key": "keyterms", "label": "Words to get right", "type": "text", "placeholder": "names, brands: Lucie, Kie.ai", "optional": true }
     ],
-    "template": "", "models": ["scribe_v2"], "also": ["scribe_v3"]
+    "template": "", "models": ["scribe_v3"], "also": ["scribe_v2"]
   },
   {
     "id": "wav", "label": "WAV", "group": "Suno", "mode": "edit", "icon": "file-audio", "action": "wav", "hidden": true,

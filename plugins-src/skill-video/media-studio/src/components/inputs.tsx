@@ -68,10 +68,12 @@ export function InputSlots({
   none,
   fields,
   onField,
+  detectObjects,
 }: {
   tool: Tool
   value: Record<string, string[]>
-  onChange: (v: Record<string, string[]>) => void
+  // with the area painted: Grok's segments when it is only the objects picked, else none (null)
+  onChange: (v: Record<string, string[]>, extra?: { segments: { task_id: string; indexes: number[] } | null }) => void
   home: string
   media: Job[]
   label?: boolean
@@ -81,8 +83,10 @@ export function InputSlots({
   // the tool's words, for the field a mask shows under its picture (Put there)
   fields?: Record<string, string>
   onField?: (key: string, v: string) => void
+  // Detect objects in the paint dialog of an image (Grok's Segment Map on Kie, free)
+  detectObjects?: boolean
 }) {
-  const [sketch, setSketch] = useState<{ key: string; src: string; mask: boolean; video?: string } | null>(null)
+  const [sketch, setSketch] = useState<{ key: string; src: string; path: string; mask: boolean; video?: string } | null>(null)
   const [cut, setCut] = useState<{ key: string; path: string } | null>(null)
   const set = (key: string, files: string[]) => onChange({ ...value, [key]: files })
 
@@ -106,7 +110,7 @@ export function InputSlots({
     }
     if (!base) return toast.error(t("Add the {input} first, then draw on it", { input: own(tool.inputs.find((i) => !drawn(i))?.label)?.toLowerCase() ?? t("image") }))
     const mask = tool.inputs.find((i) => i.key === key)?.kind === "mask"
-    setSketch({ key, src: fileUrl(base), mask, video: mask && !value.image?.[0] && !value.first_frame?.[0] ? video : undefined })
+    setSketch({ key, src: fileUrl(base), path: base, mask, video: mask && !value.image?.[0] && !value.first_frame?.[0] ? video : undefined })
   }
 
   // the mask being painted: the field it shows and whether it keeps a matte
@@ -134,17 +138,21 @@ export function InputSlots({
       </div>
       <MaskDialog
         src={sketch?.mask ? sketch.src : null}
+        path={sketch?.path}
         video={sketch?.video}
-        matte={!!painting?.matte}
+        matte={!!painting?.matte || !!painting?.bw}
+        detect={sketch?.video ? undefined : (painting?.detect ?? (painting?.matte && detectObjects ? "objects" : undefined))}
         words={wordsField && fields && onField ? { label: wordsField.label, placeholder: wordsField.placeholder, value: fields[wordsField.key] ?? "", onChange: (v) => onField(wordsField.key, v) } : undefined}
         onClose={() => setSketch(null)}
-        onSave={async (png, matte) => {
+        onSave={async (png, matte, found) => {
           const key = sketch!.key, keep = painting?.matte
           setSketch(null)
+          // who speaks: the people picked as Kie found them, else the area painted, in black and white
+          if (painting?.bw) return onChange({ ...value, [key]: found?.files ?? (matte ? [(await api.upload(matte, "mask.png")).path] : []) })
           const { path } = await api.upload(png, "mask.png")
-          // the matte stays here: the engine lays the result back inside it, it is never sent
+          // the matte stays here: the engine lays the result back inside it (or sends it as the mask of a model that takes one)
           const kept = matte && keep ? { [keep]: [(await api.upload(matte, "matte.png")).path] } : {}
-          onChange({ ...value, [key]: [path], ...kept })
+          onChange({ ...value, [key]: [path], ...kept }, painting?.matte ? { segments: found?.segments ?? null } : undefined)
         }}
       />
       <SketchDialog

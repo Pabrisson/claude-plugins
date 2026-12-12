@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { BrushIcon, EraserIcon, FlipHorizontal2Icon, LassoIcon, LoaderCircleIcon, Redo2Icon, Trash2Icon, Undo2Icon } from "lucide-react"
+import { BoxIcon, BrushIcon, EraserIcon, FlipHorizontal2Icon, LassoIcon, LoaderCircleIcon, Redo2Icon, ScanSearchIcon, Trash2Icon, Undo2Icon, UserRoundIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -10,15 +10,23 @@ import { Separator } from "@/components/ui/separator"
 import { Slider } from "@/components/ui/slider"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api, fileUrl, plain } from "@/lib/api"
+import { CHIP, CHIP_OFF, CHIP_ON } from "@/components/chips"
+import { cn } from "cn"
 import { secs } from "@/components/cut"
 import { own, t } from "@/lib/i18n"
 
 // a mask painted over an image (inpaint) or a frame of a video (clean up). The strokes keep fractions of the picture,
 // so the screen shows them at its size and the file at the picture's; what is sent is the picture with the painted
 // area in translucent magenta, which the tools' templates name. An image inpaint also keeps the area in black and
-// white (the matte), never sent: the engine lays the model's result back on the original inside it
+// white (the matte): the engine lays the model's result back on the original inside it, or sends it to a model that
+// takes a mask apart. On Kie, what is on the picture can be found and picked to paint with (free): Grok's objects for an
+// image, OmniHuman's people for who speaks
 type Tool = "brush" | "eraser" | "lasso"
-type Op = { tool: Tool | "invert"; size: number; points: [number, number][] }
+type Op = { tool: Tool | "invert"; size: number; points: [number, number][] } | { tool: "found"; id: number; img: HTMLImageElement }
+// what was found on the picture: each its number, its name and its mask (white where it is), a person's file as Kie gave it
+type Found = { id: number; label: string; shown: string; file?: string }
+// the area when it is only what was picked: Grok's segments by their numbers, or the people's masks
+export type Picked = { segments?: { task_id: string; indexes: number[] }; files?: string[] }
 const TOOLS = [
   { value: "brush", label: t("Brush"), key: "B", icon: BrushIcon },
   { value: "eraser", label: t("Eraser"), key: "E", icon: EraserIcon },
@@ -35,6 +43,10 @@ function paint(ctx: CanvasRenderingContext2D, ops: Op[], w: number, h: number, c
   for (const op of ops) {
     ctx.globalCompositeOperation = op.tool === "eraser" ? "destination-out" : op.tool === "invert" ? "xor" : "source-over"
     ctx.fillStyle = ctx.strokeStyle = "black"
+    if (op.tool === "found") {
+      ctx.drawImage(op.img, 0, 0, w, h)
+      continue
+    }
     if (op.tool === "invert") {
       ctx.fillRect(0, 0, w, h)
       continue
@@ -66,22 +78,26 @@ function paint(ctx: CanvasRenderingContext2D, ops: Op[], w: number, h: number, c
 // the tool's words beside the mask (Put there, Remove): written here too, the same field as the composer's
 export type MaskWords = { label: string; placeholder?: string; value: string; onChange: (v: string) => void }
 
-export function MaskDialog({ src, video, matte, words, onClose, onSave }: { src: string | null; video?: string; matte?: boolean; words?: MaskWords; onClose: () => void; onSave: (png: Blob, matte?: Blob) => void }) {
+export function MaskDialog({ src, path, video, matte, words, detect, onClose, onSave }: { src: string | null; path?: string; video?: string; matte?: boolean; words?: MaskWords; detect?: "objects" | "people"; onClose: () => void; onSave: (png: Blob, matte?: Blob, picked?: Picked) => void }) {
   return (
     <Dialog open={!!src} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-[min(1100px,calc(100%-2rem))] sm:max-w-[min(1100px,calc(100%-2rem))]">
-        <DialogTitle>{t("Paint the area")}</DialogTitle>
-        <DialogDescription>
-          {words ? t("Paint over what should change, a little wider than the new thing will be, then say it below.") : t("Paint over what should change, a little wider than the new thing will be.")}{" "}
-          {matte ? t("The model works there only; the rest of the image is kept pixel for pixel.") : t("The model works there only.")}
-        </DialogDescription>
-        {src && <Painter key={src} start={src} video={video} matte={matte} words={words} onSave={onSave} />}
+        <DialogTitle>{detect === "people" ? t("Who speaks") : t("Paint the area")}</DialogTitle>
+        {detect === "people" ? (
+          <DialogDescription>{t("Paint over who speaks, or find the people in the photo and pick them.")}</DialogDescription>
+        ) : (
+          <DialogDescription>
+            {words ? t("Paint over what should change, a little wider than the new thing will be, then say it below.") : t("Paint over what should change, a little wider than the new thing will be.")}{" "}
+            {matte ? t("The model works there only; the rest of the image is kept pixel for pixel.") : t("The model works there only.")}
+          </DialogDescription>
+        )}
+        {src && <Painter key={src} start={src} path={path} video={video} matte={matte} words={words} detect={detect} onSave={onSave} />}
       </DialogContent>
     </Dialog>
   )
 }
 
-function Painter({ start, video, matte, words, onSave }: { start: string; video?: string; matte?: boolean; words?: MaskWords; onSave: (png: Blob, matte?: Blob) => void }) {
+function Painter({ start, path, video, matte, words, detect, onSave }: { start: string; path?: string; video?: string; matte?: boolean; words?: MaskWords; detect?: "objects" | "people"; onSave: (png: Blob, matte?: Blob, picked?: Picked) => void }) {
   const img = useRef<HTMLImageElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [src, setSrc] = useState(start)
@@ -98,6 +114,40 @@ function Painter({ start, video, matte, words, onSave }: { start: string; video?
   const [busy, setBusy] = useState(false)
   // a frame is asked once the slider rests, and only the last one asked is shown
   const wait = useRef(0), asked = useRef(0)
+  // what Kie found on the picture (null: not asked yet), its Segment Map's task, and the search going on
+  const [found, setFound] = useState<Found[] | null>(null)
+  const [task, setTask] = useState("")
+  const [finding, setFinding] = useState(false)
+  async function find() {
+    if (!path) return
+    setFinding(true)
+    try {
+      if (detect === "objects") {
+        const r = await api.segments(path)
+        // a name twice (dog eyes, dog eyes) told apart by its number
+        const twice = (name: string) => r.segments.filter((s) => s.name === name).length > 1
+        setTask(r.task_id)
+        setFound(r.segments.map((s) => ({ id: s.index, label: twice(s.name) ? `${s.name} ${s.index + 1}` : s.name, shown: s.path })))
+        if (!r.segments.length) toast.info(t("Nothing found on this picture: paint the area"))
+      } else {
+        const r = await api.people(path)
+        setFound(r.masks.map((m, i) => ({ id: i, label: t("Person {n}", { n: i + 1 }), shown: m.shown, file: m.path })))
+        if (!r.person || !r.masks.length) toast.warning(t("No person found in this photo: OmniHuman will not take it"))
+      }
+    } catch (e) {
+      toast.error(plain((e as Error).message))
+    } finally {
+      setFinding(false)
+    }
+  }
+  const picked = (id: number) => ops.some((o) => o.tool === "found" && o.id === id)
+  async function toggle(f: Found) {
+    if (picked(f.id)) return commit(ops.filter((o) => !(o.tool === "found" && o.id === f.id)))
+    const i = new Image()
+    i.src = fileUrl(f.shown)
+    await i.decode().catch(() => {})
+    commit([...ops, { tool: "found", id: f.id, img: i }])
+  }
 
   useEffect(() => {
     const el = canvas.current
@@ -177,7 +227,10 @@ function Painter({ start, video, matte, words, onSave }: { start: string; video?
     const blob = (c: HTMLCanvasElement) => new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png"))
     const png = await blob(out)
     if (!png) return
-    if (!matte) return onSave(png)
+    // the area as picked from what was found, nothing painted by hand: Grok's segments, or the people's own masks
+    const only = ops.every((o) => o.tool === "found"), ids = ops.flatMap((o) => (o.tool === "found" ? [o.id] : []))
+    const pick: Picked | undefined = !only || !found ? undefined : detect === "objects" ? { segments: { task_id: task, indexes: ids } } : { files: found.filter((f) => ids.includes(f.id)).map((f) => f.file!) }
+    if (!matte) return onSave(png, undefined, pick)
     // the matte: white where painted, black elsewhere, at the picture's size
     const bw = document.createElement("canvas")
     bw.width = mask.width
@@ -187,7 +240,7 @@ function Painter({ start, video, matte, words, onSave }: { start: string; video?
     b.fillStyle = "black"
     b.fillRect(0, 0, bw.width, bw.height)
     b.drawImage(mask, 0, 0)
-    onSave(png, (await blob(bw)) ?? undefined)
+    onSave(png, (await blob(bw)) ?? undefined, pick)
   }
 
   const brushPx = (size / 1000) * Math.max(box.w, box.h)
@@ -226,7 +279,26 @@ function Painter({ start, video, matte, words, onSave }: { start: string; video?
         <Button variant="ghost" size="icon" aria-label={t("Clear the mask")} title={t("Clear")} disabled={!ops.length} onClick={() => commit([])}>
           <Trash2Icon />
         </Button>
+        {detect && path && (
+          <>
+            <Separator orientation="vertical" className="mx-1 h-5" />
+            <Button variant="outline" size="sm" disabled={finding || !!found} onClick={find} title={detect === "objects" ? t("Grok's Segment Map on Kie, free") : t("OmniHuman's detection on Kie, free")}>
+              {finding ? <LoaderCircleIcon className="animate-spin" /> : <ScanSearchIcon />} {detect === "objects" ? t("Detect objects") : t("Detect people")}
+            </Button>
+          </>
+        )}
       </div>
+      {!!found?.length && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs text-muted-foreground">{detect === "objects" ? t("Paint with:") : t("Who speaks:")}</span>
+          {found.map((f) => (
+            <button key={f.id} type="button" aria-pressed={picked(f.id)} onClick={() => toggle(f)} className={cn(CHIP, "inline-flex items-center gap-1.5 [&_svg]:size-3.5", picked(f.id) ? CHIP_ON : CHIP_OFF)}>
+              {detect === "objects" ? <BoxIcon /> : <UserRoundIcon />}
+              {f.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="rounded-xl bg-black/40 p-3">
         <div className="relative mx-auto w-fit" onPointerLeave={() => setCursor(null)}>
@@ -244,7 +316,10 @@ function Painter({ start, video, matte, words, onSave }: { start: string; video?
               setCursor({ x: e.clientX - r.left, y: e.clientY - r.top })
               if (!drawing.current) return
               const p = point(e)
-              setOps((list) => [...list.slice(0, -1), { ...list.at(-1)!, points: [...list.at(-1)!.points, p] }])
+              setOps((list) => {
+                const last = list.at(-1)!
+                return last.tool === "found" ? list : [...list.slice(0, -1), { ...last, points: [...last.points, p] }]
+              })
             }}
             onPointerUp={() => (drawing.current = false)}
           />

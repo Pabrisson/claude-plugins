@@ -4,7 +4,7 @@ Read it when the user's wish needs a model's own setting or editor (`media.mjs m
 means `node "${CLAUDE_SKILL_DIR}/engine/media.mjs"`, as in SKILL.md.
 
 Contents: `--option` · shots · middle frames · omni references · a voice of one's own · spoken lines · who speaks ·
-Library voices · draft · dialogue
+its own Extend · GIF and SVG · a reference video · gestures · Library voices · draft · dialogue
 
 **Each model's own settings and editors** (`media.mjs models <kind>` lists them: `options …`, `N shots`, `N middle
 frames`, `masks of who speaks`, `N Library voices`, `draft then final`, `dialogue`). Use them when the user's wish needs
@@ -39,7 +39,16 @@ them; the dashboard shows the same in its Options block and editors.
 - **Spoken lines** (any video model with sound: the lips follow them): `--say "@Papi: Bonjour"`, `--say "@Papi
   (@Narrator): Bonjour"` (in that voice, Kling 4.0), `--say "(@Narrator): Il était une fois"` (off screen), in order;
   written after the words as « @Papi says: "Bonjour" ».
-- **Who speaks** (OmniHuman 1.5, Talking avatar): `--in speaker_masks=<mask>`, the person painted white.
+- **Who speaks** (OmniHuman 1.5, Talking avatar): `--in speaker_masks=<mask>`, the person painted white, or a mask
+  of `media.mjs people <photo>` (Kie, free: whether the photo shows a person, each one's mask, `path` the file to send).
+- **Its own Extend** (Gemini Omni 1.2 Flash on Kie): Extend of a video it made at 360p or 720p (or extended) continues
+  that video itself by its task, 3 to 10 s more, the whole video back; any other video goes from its last frame.
+- **GIF and SVG** (GPT Image 2.6 on Kie): `--option output_format=gif` with `frame_count` (Sunburst and Flare 2 to 16,
+  `frame_duration_ms`; Economy from words only, auto to 64) or `output_format=svg` with `svg_model=gpt-5.6-luna`
+  (gpt-5.6-terra, gpt-6-sol: its tokens unknown before, the user's yes then `--accept-unknown`).
+- **A reference video** (Nano Banana 3 on Kie): `--in video_ref=<video>` or `--option video_url=<YouTube link>`, 10 min
+  at most, not with a painted area.
+- **Gestures** (HeyGen Avatar 6 and 6 Turbo, OpenRouter): `--option motion_expressiveness=less` for calmer ones.
 - **Library voices** (Kling 4.0): cite a voice Element `@Narrator` in the prompt: its clip goes as the voice of that name.
 - **Draft** (Seedance 2.5 on Kie): `--option draft=on` makes a 480p preview; once the user likes it, `--from-draft
   <generation>` makes its 1080p final within 7 days (no prompt; Kie lists no price for it: an unknown cost, its own yes

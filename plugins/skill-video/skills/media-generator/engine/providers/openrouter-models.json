@@ -1590,7 +1590,7 @@
       "upscale": null,
       "min_pixels": null,
       "slug": "heygen",
-      "skip": {"motion_expressiveness":"its values are not published by OpenRouter or HeyGen's API reference for this model"},
+      "options": [{"key":"motion_expressiveness","label":"Gestures","type":"choice","values":[{"value":"default","label":"As usual","icon":"hand"},{"value":"less","label":"Calmer","icon":"moon"}],"default":"default","hint":"less: fewer, smaller gestures and a calmer face (HeyGen's docs)"}],
       "pricing": {"duration_seconds_2k":0.0875,"duration_seconds_1080p":0.05}
     },
     {
@@ -1608,7 +1608,7 @@
       "upscale": null,
       "min_pixels": null,
       "slug": "heygen",
-      "skip": {"motion_expressiveness":"its values are not published by OpenRouter or HeyGen's API reference for this model"},
+      "options": [{"key":"motion_expressiveness","label":"Gestures","type":"choice","values":[{"value":"default","label":"As usual","icon":"hand"},{"value":"less","label":"Calmer","icon":"moon"}],"default":"default","hint":"less: fewer, smaller gestures and a calmer face (HeyGen's docs)"}],
       "pricing": {"duration_seconds_2k":0.145,"duration_seconds_1080p":0.1}
     },
     {

@@ -347,7 +347,8 @@ test('the shipped Kie list is normalized, and every tool that generates runs on 
         const at = `${kind}/${t.id}: ${m.id}`
         if (kind === 'image') {
           if (t.mode === 'edit') assert.notEqual(m.role, 'create', `${at} cannot edit`)
-          assert.ok(needs.filter(i => ['image', 'sketch', 'mask'].includes(i.kind)).length <= m.references, `${at}: too few references`)
+          // (a model taking the painted area apart takes the image alone: Ideogram V3 Edit)
+          assert.ok(needs.filter(i => ['image', 'sketch', ...(m.mask ? [] : ['mask'])].includes(i.kind)).length <= m.references, `${at}: too few references`)
           if (t.params?.background) assert.ok((m.background ?? []).includes(t.params.background), `${at}: no ${t.params.background} background`)
           if (t.params?.resolution) assert.ok((m.resolutions ?? []).includes(t.params.resolution), `${at}: no ${t.params.resolution}`)
         }
@@ -580,4 +581,83 @@ test('a model of Kie\'s catalog: its other inputs as options, by their schema; f
   assert.deepEqual([o.strength.min, o.strength.default, o.steps.min, o.steps.max, o.steps.step, o.steps.default], [null, 0.8, 1, 50, 1, 30])
   assert.deepEqual([o.negative_prompt.label, o.negative_prompt.type], ['Avoid', 'text'])
   assert.deepEqual(Object.keys(m.skip), ['mask_url', 'task_id', 'character_ids'])
+})
+
+// Kie's ways to say where an image changes, and its free helpers (2026-12-12): a painted area sent apart in each model's
+// colors (white, black, clear), Grok's segments by their numbers, Gemini Omni 1.2's Extend of its own video by its task,
+// OmniHuman 1.5's detection of who is in a photo; a model option that goes with another's value only
+test('the painted area apart, Grok\'s segments, Gemini Omni\'s own Extend, OmniHuman\'s detection', async () => {
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=black:s=64x64,drawbox=x=8:y=8:w=20:h=20:color=white:t=fill', '-frames:v', '1', at('matte.png')])
+  const inpaint = (...argv) => cli('image', '--tool', 'inpaint', '--in', `image=${at('a.png')}`, '--in', `sketch=${at('b.png')}`, '--in', `matte=${at('matte.png')}`, '--field', 'change=a red cup', ...argv)
+  const last = () => tasks().at(-1).body
+  // white where it changes (Nano Banana 3): the original alone, the mask apart, its ratio auto, no background, no paint said
+  let r = await inpaint('--model', 'kie:fake/kmask', '--spend', '1')
+  assert.equal(r.code, 0, r.err)
+  let b = last()
+  assert.deepEqual([b.model, b.input.image_input.length, b.input.aspect_ratio, 'background' in b.input], ['fake-mask-i2i', 1, 'auto', false])
+  assert.match(b.input.mask_url, /kiefiles\/upload-/)
+  assert.match(b.input.prompt, /^Change only the masked area of the first image: a red cup\. Everything outside the area stays identical\.$/)
+  // its reference video: a file, or a link as its option, not both, never with a painted area
+  r = await cli('image', '--model', 'kie:fake/kmask', '--prompt', 'a dancer', '--in', `video_ref=${at('short.mp4')}`, '--spend', '1')
+  assert.equal(r.code, 0, r.err)
+  assert.match(last().input.video_url, /kiefiles\/upload-/)
+  assert.match((await cli('image', '--model', 'kie:fake/kimg', '--prompt', 'a dancer', '--in', `video_ref=${at('short.mp4')}`, '--estimate')).err, /Kie Image takes no reference video/)
+  assert.match((await inpaint('--model', 'kie:fake/kmask', '--in', `video_ref=${at('short.mp4')}`, '--estimate')).err, /a reference video or a painted area, not both/)
+  // clear on black (GPT Image), not in GIF nor SVG: then painted on the image as before; GIF's frames with GIF only,
+  // SVG's model inside its svg object, its price known in part
+  r = await inpaint('--model', 'kie:fake/kgpt', '--spend', '1')
+  assert.equal(r.code, 0, r.err)
+  assert.deepEqual([last().input.input_urls.length, !!last().input.mask_url], [1, true])
+  r = await inpaint('--model', 'kie:fake/kgpt', '--option', 'output_format=gif', '--option', 'frame_count=4', '--spend', '1')
+  assert.equal(r.code, 0, r.err)
+  b = last()
+  assert.deepEqual([b.input.input_urls.length, 'mask_url' in b.input, b.input.output_format, b.input.frame_count], [2, false, 'gif', 4])
+  assert.match(b.input.prompt, /translucent magenta/)
+  assert.match((await cli('image', '--model', 'kie:fake/kgpt', '--prompt', 'a logo', '--option', 'frame_count=4', '--estimate')).err, /--option frame_count \(Frames\) only goes with --option output_format=gif/)
+  r = await cli('image', '--model', 'kie:fake/kgpt', '--prompt', 'a logo', '--option', 'output_format=svg', '--option', 'svg_model=gpt-6-sol', '--estimate')
+  assert.equal(JSON.parse(r.out).estimate.known, false)
+  assert.match(JSON.parse(r.out).estimate.detail, /plus the SVG's tokens/)
+  r = await cli('image', '--model', 'kie:fake/kgpt', '--prompt', 'a logo', '--option', 'output_format=svg', '--option', 'svg_model=gpt-6-sol', '--spend', '1', '--accept-unknown')
+  assert.equal(r.code, 0, r.err)
+  assert.deepEqual([last().input.svg, 'svg_model' in last().input], [{ model: 'gpt-6-sol' }, false])
+  // black where it changes (Ideogram V3 Edit): its image and mask; nothing else it can do
+  r = await inpaint('--model', 'kie:fake/kideo', '--spend', '1')
+  assert.equal(r.code, 0, r.err)
+  assert.deepEqual([last().model, typeof last().input.image_url, !!last().input.mask_url], ['fake-ideo-edit', 'string', true])
+  assert.match((await cli('image', '--tool', 'free-edit', '--model', 'kie:fake/kideo', '--in', `image=${at('a.png')}`, '--prompt', 'a red cup', '--estimate')).err, /Edit-only changes a painted area it takes apart: paint it in Inpaint/)
+  // Grok's segments: its Segment Map, free (each segment's mask kept), then Segment Edit by their numbers, priced apart
+  r = await cli('segments', at('a.png'))
+  assert.equal(r.code, 0, r.err)
+  const seg = JSON.parse(r.out)
+  assert.deepEqual(seg.segments.map(s => [s.index, s.name]), [[0, 'dog'], [1, 'grass']])
+  assert.ok(seg.segments.every(s => fs.existsSync(s.path)))
+  assert.equal(last().model, 'grok-imagine-image-2-0/segment-map')
+  const n = tasks().length
+  assert.equal((await cli('segments', at('a.png'))).code, 0)
+  assert.equal(tasks().length, n, 'the same image is segmented once a day')
+  r = await cli('image', '--tool', 'inpaint', '--model', 'kie:fake/kgrok', '--in', `image=${at('a.png')}`, '--field', 'change=a cat', '--segments', `${seg.task_id}:1`, '--estimate')
+  assert.match(JSON.parse(r.out).estimate.detail, /^10 credits/)
+  r = await cli('image', '--tool', 'inpaint', '--model', 'kie:fake/kgrok', '--in', `image=${at('a.png')}`, '--field', 'change=a cat', '--segments', `${seg.task_id}:1`, '--spend', '1')
+  assert.equal(r.code, 0, r.err)
+  assert.deepEqual([last().model, last().input.task_id, last().input.mask_indexs], ['grok-imagine-image-2-0/segment-edit', seg.task_id, [1]])
+  // OmniHuman's detection: whether a person is there, each one's mask, for who speaks
+  r = await cli('people', at('a.png'))
+  assert.equal(r.code, 0, r.err)
+  const people = JSON.parse(r.out)
+  assert.deepEqual([people.person, people.masks.length], [true, 2])
+  assert.ok(people.masks.every(f => fs.existsSync(f.path) && fs.existsSync(f.shown)))
+  // Gemini Omni 1.2's Extend: its own 360p video continued by its task, the whole video back (no join); another video
+  // goes from its last frame as before
+  r = await cli('video', '--model', 'kie:fake/gomni', '--prompt', 'a fox runs', '--resolution', '360p', '--duration', '5', '--spend', '1', '--accept-unknown')
+  assert.equal(r.code, 0, r.err)
+  const made = fs.readdirSync(at('media')).filter(d => d.includes('-free-')).map(d => [d, JSON.parse(fs.readFileSync(at('media', d, 'job.json'), 'utf8'))]).find(([, j]) => j.model === 'fake/gomni')
+  const source = at('media', made[0], made[1].outputs[0])
+  r = await cli('video', '--tool', 'extend', '--model', 'kie:fake/gomni', '--in', `video=${source}`, '--field', 'next=it jumps', '--duration', '4', '--spend', '1', '--accept-unknown')
+  assert.equal(r.code, 0, r.err)
+  assert.deepEqual([last().model, last().input.task_id, last().input.duration], ['fake-gomni-extend', made[1].job.id, 4])
+  const ext = fs.readdirSync(at('media')).filter(d => d.includes('-extend-')).sort().at(-1)
+  assert.deepEqual(JSON.parse(fs.readFileSync(at('media', ext, 'job.json'), 'utf8')).outputs, ['out.mp4'])
+  r = await cli('video', '--tool', 'extend', '--model', 'kie:fake/gomni', '--in', `video=${at('long.mp4')}`, '--field', 'next=it jumps', '--spend', '1', '--accept-unknown')
+  assert.equal(r.code, 0, r.err)
+  assert.equal(last().model, 'fake-gomni')
 })

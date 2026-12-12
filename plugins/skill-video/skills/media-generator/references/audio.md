@@ -48,7 +48,10 @@ after, a credit a character; the user's yes, then `--accept-unknown`).
   ElevenLabs voices (its default ones and the account's own). `--voice @name` takes a voice of the Library: one not on
   the account yet is put there when the job runs (ElevenLabs needs a paid plan for that), then kept. A new voice of the
   user's own is a Library voice Element (`elements add <name> <clips…> --type voice`, a minute or more of clean
-  speech). `--field denoise=remove` drops the background noise.
+  speech). `--field denoise=remove` drops the background noise. Voice Changer v2's controls: `--field mode=singing`
+  (a sung clip kept in its key, `pitch=-24…24` semitones), else in speech `accent=british` (american, australian,
+  canadian, indian, nigerian, scottish, south_african; `own` the voice's), `accent_strength=0…1`, `melody=0…1` (the
+  voice's intonation over the speaker's), `cadence=0…1` (its pace: changes the length).
 - **Translate** (`audio --tool translate --in clip=<file> --field to=en,es`, ElevenLabs straight): a dubbed file per
   language in the speakers' own voices, with its subtitles (`.vtt`). `--field quality=dubbing_v1` (default, 3,000
   credits a minute per language) or `dubbing_v2` (better voices and emotion, 13,500 a minute). **No lip-sync**: say so,
@@ -120,8 +123,8 @@ after, a credit a character; the user's yes, then `--accept-unknown`).
   accent"`, ElevenLabs, priced as Design a voice): the same 3 previews of the voice changed, kept the same way. Only a
   voice of the user's own (designed, kept, cloned): a premade one is refused. A voice of the Library not on the account
   yet is put there first (a paid plan's clone); one kept from Design a voice is there.
-- **Transcribe** (`audio --tool transcribe --in clip=<audio or video>`, ElevenLabs' Scribe v2, or v3 with `--model
-  scribe_v3`, any router, about 37 credits a minute, a quarter more with keyterms): `transcript.txt`, `captions.srt` and `words.json` (each word's time). `--option diarize=on` (each
+- **Transcribe** (`audio --tool transcribe --in clip=<audio or video>`, ElevenLabs' Scribe v3, or v2 with `--model
+  scribe_v2`, any router, about 37 credits a minute, a quarter more with keyterms): `transcript.txt`, `captions.srt` and `words.json` (each word's time). `--option diarize=on` (each
   speaker's turn: « Speaker 1: … », `num_speakers=2` at most so many), `tag_audio_events=on` ((laughter)…), `no_verbatim=on` (no ums), `--seed`,
   `language_code=fr`; `--field keyterms="Lucie, Kie.ai"` (names to get right). With `--field text="<the words said>"`
   its words are timed exactly instead (forced alignment, a transcript's rate): captions of a known script.
