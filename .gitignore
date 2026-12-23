@@ -8,3 +8,5 @@ plugins/skill-video/skills/video-editor/engine/models/
 .playwright-mcp/
 docs/
 .cache/
+
+.idea/
