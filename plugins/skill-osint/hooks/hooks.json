@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "k=$(printf %s \"$CLAUDE_PLUGIN_OPTION_MAPILLARY_TOKEN\" | tr -d '[:space:]'); f=\"$CLAUDE_PLUGIN_DATA/mapillary-token\"; case \"$k\" in ''|*[!A-Za-z0-9_.\\|-]*) rm -f \"$f\" ;; *) mkdir -p \"$CLAUDE_PLUGIN_DATA\" && (umask 077; printf %s \"$k\" > \"$f\") && [ -n \"$CLAUDE_ENV_FILE\" ] && printf 'export MAPILLARY_TOKEN=\"$(cat %s)\"\\n' \"'$f'\" >> \"$CLAUDE_ENV_FILE\" ;; esac; exit 0"
+            "command": "k=$(printf %s \"$CLAUDE_PLUGIN_OPTION_MAPILLARY_TOKEN\" | tr -d '[:space:]'); f=\"$CLAUDE_PLUGIN_DATA/mapillary-token\"; case \"$k\" in '') [ -z \"$MAPILLARY_TOKEN\" ] || exit 0 ;; *[!A-Za-z0-9_.\\|-]*) rm -f \"$f\" ;; *) mkdir -p \"$CLAUDE_PLUGIN_DATA\" && (umask 077; printf %s \"$k\" > \"$f\") ;; esac; [ -s \"$f\" ] && [ -n \"$CLAUDE_ENV_FILE\" ] && printf 'export MAPILLARY_TOKEN=\"$(cat %s)\"\\n' \"'$f'\" >> \"$CLAUDE_ENV_FILE\"; exit 0"
           }
         ]
       }
