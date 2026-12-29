@@ -3,11 +3,12 @@ import { review, score } from "@engine/decide.js"
 import { inGeometry } from "@engine/geo.js"
 import { asking, daysOnline, dropped, isHome, negotiation, priceSteps, typeOf, unitPrice } from "@engine/market.js"
 import { AtSignIcon, BellRingIcon, HandshakeIcon, TextQuoteIcon, CalendarClockIcon, PencilIcon, CheckIcon, ClockIcon, EllipsisIcon, MessagesSquareIcon, ReplyIcon, SendIcon, Undo2Icon, ChevronDownIcon, XIcon, CircleQuestionMarkIcon, LandPlotIcon, ListIcon, LocateFixedIcon, MapIcon, SquareKanbanIcon, ContactRoundIcon, CopyIcon, ExternalLinkIcon, HistoryIcon, HouseIcon, MailIcon, Maximize2Icon, MessageSquareTextIcon, PaperclipIcon, PhoneIcon, PlusIcon, TagIcon, ScaleIcon, SearchCheckIcon, ThumbsUpIcon, Trash2Icon, TriangleAlertIcon, UserRoundIcon } from "lucide-react"
-import { Fragment, useEffect, useId, useState, type ReactNode } from "react"
+import { Fragment, useEffect, useState, type ReactNode } from "react"
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
 import { toast } from "sonner"
 
-import { AskDialog, AskMenu, Chips, DOC_LABEL, DocIcon, docTypesFor, namesOf, nextTo, peopleOf, roleOf, typeOfDoc } from "@/components/ask-agent"
+import { AskDialog, AskMenu, DOC_LABEL, DocIcon, docTypesFor, namesOf, NewPerson, nextTo, peopleOf, Recipients, roleOf, SELLER, typeOfDoc } from "@/components/ask-agent"
+import { ContactDialog } from "@/components/contact-dialog"
 import { Dpe } from "@/components/dpe"
 import { nearby } from "@/components/map-view"
 import { Gap, Ruler } from "@/components/ruler"
@@ -485,54 +486,6 @@ function Contacts({ l }: { l: Listing }) {
   )
 }
 
-// « Modifier le contact » or, without `index`, « Ajouter une personne »: name, role, phone and email by hand (blank
-// clears), kept when the listing is refreshed; the conversation's messages to an old name take the new one. A person
-// the user added can be taken off, their messages stay.
-function ContactDialog({ l, index, trigger, onSaved }: { l: Listing; index?: number; trigger: ReactNode; onSaved?: (name: string) => void }) {
-  const { slug, reload } = useSearch()
-  const p = index != null ? l.publishers[index] : null, id = `c${index ?? ""}${useId()}`, added = !p || p.by === "added"
-  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [v, setV] = useState({ name: "", role: "", phone: "", email: "" })
-  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value })
-  async function send(contact: NonNullable<Parameters<typeof api.listing>[2]["contact"]>, done: string) {
-    setBusy(true)
-    try {
-      await api.listing(slug, l.id, { contact })
-      setOpen(false)
-      await reload()
-      toast.success(done)
-      if ("name" in contact) onSaved?.(contact.name)
-    } catch (err) { toast.error("Le contact n'a pas été enregistré", { description: `Détail technique : ${(err as Error).message}` }) }
-    setBusy(false)
-  }
-  function save(e: React.FormEvent) {
-    e.preventDefault()
-    void send({ index, ...v, name: v.name.trim() }, p ? "Contact enregistré" : `${v.name.trim()} fait partie de la conversation`)
-  }
-  return (
-    <Dialog open={open} onOpenChange={o => { setOpen(o); if (o) setV({ name: p?.name ?? "", role: p?.role ?? "", phone: p?.phone ?? "", email: p?.email ?? "" }) }}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <form onSubmit={save} className="flex flex-col gap-6">
-          <DialogHeader>
-            <DialogTitle>{p ? "Modifier le contact" : "Ajouter une personne"}</DialogTitle>
-            <DialogDescription>{p ? "Les messages de la conversation prennent le nouveau nom, et une mise à jour de l'annonce garde ce contact." : "Une autre personne de la conversation : un proche du vendeur, un notaire, un second agent. L'IA saura qui elle est avant d'écrire."}</DialogDescription>
-          </DialogHeader>
-          <FieldGroup>
-            <Field><FieldLabel htmlFor={`${id}-name`}>Prénom et nom</FieldLabel><Input id={`${id}-name`} value={v.name} onChange={set("name")} autoComplete="off" maxLength={120} required={added} pattern={added ? ".*\\S.*" : undefined} placeholder={p ? "Ex. : Claire Martin, ou l'agence" : "Ex. : Paul Martin"} /></Field>
-            <Field><FieldLabel htmlFor={`${id}-role`}>Rôle</FieldLabel><Input id={`${id}-role`} value={v.role} onChange={set("role")} autoComplete="off" maxLength={120} placeholder="facultatif, ex. : frère de la vendeuse, indivisaire" /></Field>
-            <Field><FieldLabel htmlFor={`${id}-phone`}>Téléphone</FieldLabel><Input id={`${id}-phone`} type="tel" inputMode="tel" value={v.phone} onChange={set("phone")} autoComplete="off" placeholder="facultatif" /></Field>
-            <Field><FieldLabel htmlFor={`${id}-email`}>E-mail</FieldLabel><Input id={`${id}-email`} type="email" value={v.email} onChange={set("email")} autoComplete="off" placeholder="facultatif" /></Field>
-          </FieldGroup>
-          <DialogFooter>
-            {index != null && p?.by === "added" && <Button type="button" variant="ghost" className="text-destructive sm:mr-auto" disabled={busy} title="Ses messages restent dans la conversation" onClick={() => send({ index, delete: true }, "Contact retiré, ses messages restent")}><Trash2Icon data-icon="inline-start" />Retirer</Button>}
-            <Button type="submit" disabled={busy}>{busy ? "Enregistrement…" : p ? "Enregistrer" : "Ajouter"}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 // the strong points, the points to watch and the questions to ask, then the score and what makes it
 function Synthesis({ l, aids }: { l: Listing; aids: Parameters<typeof review>[1] }) {
   const r = review(l, aids), s = score(l, aids)
@@ -659,9 +612,9 @@ function Conversation({ l, short }: { l: Listing; short: string }) {
 // the addresses a message of mine goes to: for each name, itself when it is one, else the email of the contact so named
 // (`missing`: those without any); sent to no one named, the email of the listing's only contact having one
 function emailsOf(m: Message, l: Listing): { emails: string[]; missing: string[] } {
-  const to = namesOf(m), mails = l.publishers.flatMap(p => (p.email ? { name: p.name, email: p.email } : []))
+  const to = namesOf(m), mails = l.publishers.flatMap(p => (p.email ? { name: p.name ?? SELLER, email: p.email } : []))
   if (!to.length) return { emails: mails.length === 1 ? [mails[0].email] : [], missing: [] }
-  const found = to.map(n => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n) ? n : mails.find(p => p.name?.trim().toLowerCase() === n.trim().toLowerCase())?.email))
+  const found = to.map(n => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n) ? n : mails.find(p => p.name.trim().toLowerCase() === n.trim().toLowerCase())?.email))
   return { emails: found.flatMap(x => x ?? []), missing: to.filter((_, i) => !found[i]) }
 }
 // an email's subject, its first line « Objet : … » (as the agent writes it), apart from its body
@@ -806,11 +759,9 @@ function AddMessage({ l }: { l: Listing }) {
   const [when, setWhen] = useState(localNow), [text, setText] = useState(""), [amount, setAmount] = useState("")
   // each file with its type, the one its name says to begin with
   const [files, setFiles] = useState<{ f: File; type: string }[]>([]), [busy, setBusy] = useState(false), [over, setOver] = useState(false)
-  // who it is from: « me », a contact's name, or « them » when the first contact has none (shortcut: a later one without
-  // a name is not offered, until the pencil names it); `to`: who one of mine went to
-  const t = typeOf(l) as PropertyType, people = peopleOf(l), unnamed = !l.publishers[0]?.name
-  const author = () => (unnamed ? "them" : nextTo(l)[0]), recipients = () => (unnamed ? [] : nextTo(l))
-  const [who, setWho] = useState(author), [to, setTo] = useState(recipients), from = who === "me" ? "me" : "them"
+  // who it is from: « me » or one of the people; `to`: who one of mine went to
+  const t = typeOf(l) as PropertyType
+  const [who, setWho] = useState(() => nextTo(l)[0]), [to, setTo] = useState(() => nextTo(l)), from = who === "me" ? "me" : "them"
   function attach(list: FileList | null) {
     const all = [...(list ?? [])], ok = all.filter(f => DOC_EXT.includes(f.name.split(".").at(-1)?.toLowerCase() ?? "") && f.size > 0 && f.size <= DOC_MAX)
     if (ok.length < all.length) toast.error("Fichier refusé", { description: "PDF, image, Word, Excel ou texte, de 25 Mo au plus." })
@@ -820,7 +771,7 @@ function AddMessage({ l }: { l: Listing }) {
     setBusy(true)
     try {
       const documents = await Promise.all(files.map(async ({ f, type }) => ({ name: f.name, type, data: await base64(f) })))
-      await api.listing(slug, l.id, { message: { add: { from, to: who === "me" ? to : who === "them" ? undefined : who, channel, date: new Date(when).toISOString(), text, ...(amount ? { amount: Number(amount) } : {}), sent: from === "me", ...(documents.length ? { documents } : {}) } } })
+      await api.listing(slug, l.id, { message: { add: { from, to: (who === "me" ? to : [who]).filter((n, _, all) => n !== SELLER || all.length > 1), channel, date: new Date(when).toISOString(), text, ...(amount ? { amount: Number(amount) } : {}), sent: from === "me", ...(documents.length ? { documents } : {}) } } })
     } catch (e) { setBusy(false); return toast.error("Le message n'a pas été ajouté", { description: `Détail technique : ${(e as Error).message}` }) }
     await reload()
     setBusy(false)
@@ -831,7 +782,7 @@ function AddMessage({ l }: { l: Listing }) {
     setFiles([])
   }
   return (
-    <Dialog open={open} onOpenChange={o => { setOpen(o); if (o) { setWhen(localNow()); setWho(author()); setTo(recipients()) } }}>
+    <Dialog open={open} onOpenChange={o => { setOpen(o); if (o) { setWhen(localNow()); setWho(nextTo(l)[0]); setTo(nextTo(l)) } }}>
       <DialogTrigger asChild><Button variant="outline" size="sm"><PlusIcon data-icon="inline-start" />Ajouter un message</Button></DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
@@ -844,13 +795,12 @@ function AddMessage({ l }: { l: Listing }) {
             <div className="flex flex-wrap items-center gap-2">
               <ToggleGroup type="single" variant="outline" size="sm" value={who} onValueChange={v => v && setWho(v)} className="flex-wrap justify-start" aria-label="De">
                 <ToggleGroupItem value="me"><UserRoundIcon />Moi</ToggleGroupItem>
-                {unnamed && <ToggleGroupItem value="them"><ContactRoundIcon />Propriétaire / Agence</ToggleGroupItem>}
-                {people.map(p => <ToggleGroupItem key={p.value} value={p.value}><p.icon />{p.label}</ToggleGroupItem>)}
+                {peopleOf(l).map(p => <ToggleGroupItem key={p.value} value={p.value}><p.icon />{p.label}</ToggleGroupItem>)}
               </ToggleGroup>
-              <ContactDialog l={l} trigger={<Button variant="ghost" size="sm"><PlusIcon data-icon="inline-start" />Nouvelle personne</Button>} onSaved={n => (who === "me" ? setTo([...to, n]) : setWho(n))} />
+              {who !== "me" && <NewPerson l={l} onSaved={setWho} />}
             </div>
           </Field>
-          {who === "me" && people.length > (unnamed ? 0 : 1) && <Field><FieldLabel>À</FieldLabel><Chips opts={people} value={to} onChange={v => (v.length || unnamed) && setTo(v)} label="Destinataires" /></Field>}
+          {who === "me" && <Recipients l={l} to={to} onChange={setTo} />}
           <Field>
             <FieldLabel>Canal</FieldLabel>
             <ToggleGroup type="single" variant="outline" size="sm" value={channel} onValueChange={v => v && setChannel(v as Channel)} className="flex-wrap justify-start">

@@ -141,7 +141,7 @@ whose type is wrong or `other` (« scan001.pdf » that is a PV d'AG), set it: `i
      demander »), minus what the conversation already answered and the documents it already holds (their `type`; a `ddt` holds every diagnostic). The dashboard's item
      may list them (« : 1) … 2) … », « des documents suivants : … »): ask those, minus what is already there.
 
-   What the item adds after « ; » is the user's and comes first: `à` (who it goes to, each « name » and role), `formule`, `demander`, `créneaux`, `me présenter` and
+   What the item adds after « ; » is the user's and comes first: `à` (who it goes to, each « name » and role; « Propriétaire / Agence »: the agency or seller without a name), `formule`, `demander`, `créneaux`, `me présenter` and
    `questions` (a first contact), `montant` (the offer's amount, or a counter-offer in a reply), `validité` (days),
    `financement`, `disponibilités` and `précisions` (a visit), `questions en plus`, `consigne` (how to write it), `signer`.
 
