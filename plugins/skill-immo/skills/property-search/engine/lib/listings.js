@@ -187,8 +187,11 @@ export function merge(known, incoming, now, gone = []) {
     if (n.source === 'stream-estate' && old.source !== 'stream-estate') byId.delete(old.id)
     // what the agent did not read stays as it was
     // (a listing the user placed keeps their place: the source's new one waits in location_source, locate; a contact
-    // they corrected, `by: 'hand'`, keeps the contacts as they are)
+    // they corrected, `by: 'hand'`, keeps the contacts as they are; a person they added, `by: 'added'`, stays beside
+    // the source's, in place of its own of that name)
     const kept = k => KEPT.includes(k) || (k === 'publishers' && old.publishers?.some(p => p.by === 'hand'))
+    const added = old.publishers?.filter(p => p.by === 'added') ?? []
+    if (added.length && n.publishers?.length) n.publishers = [...n.publishers.filter(p => !added.some(a => a.name === p.name)), ...added]
     for (const [k, v] of Object.entries(n)) if (!kept(k) && v != null && !(Array.isArray(v) && !v.length && old[k]?.length)) old[k === 'location' && old.location_source ? 'location_source' : k] = v
     const urls = new Map(before.urls.map(u => [normUrl(u.url) ?? u.source, u]))
     for (const u of n.urls) { const k = normUrl(u.url) ?? u.source; urls.set(k, { ...urls.get(k), ...u }) }

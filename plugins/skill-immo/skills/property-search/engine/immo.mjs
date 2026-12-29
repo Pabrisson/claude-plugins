@@ -86,8 +86,9 @@ const { values: opt, positionals: [cmd, ...args] } = parseArgs({
     project: { type: 'string', short: 'p' }, slug: { type: 'string' }, json: { type: 'boolean' },
     estimate: { type: 'boolean' }, spend: { type: 'string' }, force: { type: 'boolean' }, 'accept-unknown': { type: 'boolean' },
     mode: { type: 'string' }, zone: { type: 'string' }, radius: { type: 'string' }, type: { type: 'string' }, types: { type: 'string' }, criteria: { type: 'string' }, max: { type: 'string' },
-    kind: { type: 'string' }, amount: { type: 'string' }, to: { type: 'string' }, text: { type: 'string' }, from: { type: 'string' }, channel: { type: 'string' }, date: { type: 'string' }, sent: { type: 'boolean' }, attach: { type: 'string', multiple: true },
+    kind: { type: 'string' }, amount: { type: 'string' }, to: { type: 'string', multiple: true }, text: { type: 'string' }, from: { type: 'string' }, channel: { type: 'string' }, date: { type: 'string' }, sent: { type: 'boolean' }, attach: { type: 'string', multiple: true },
     url: { type: 'string' }, file: { type: 'string' }, source: { type: 'string' }, id: { type: 'string' }, all: { type: 'boolean' }, check: { type: 'string' },
+    name: { type: 'string' }, role: { type: 'string' }, phone: { type: 'string' }, email: { type: 'string' },
     open: { type: 'boolean' }, preview: { type: 'boolean' },
     at: { type: 'string' }, address: { type: 'string' }, osint: { type: 'string' }, confidence: { type: 'string' }, reset: { type: 'boolean' },
   },
@@ -1045,7 +1046,7 @@ function show() {
     return {
     id: l.id, source: l.source, type: t, title: l.title, url: l.urls.find(u => u.url)?.url ?? null, portals: l.urls.map(u => u.source),
     price: l.price, area: l.area, land_area: l.land_area ?? null, price_per_m2: l.price_per_m2, rooms: l.rooms, floor: l.floor, dpe: l.dpe?.energy, status: l.status,
-    matches: matches(l, s.criteria, typesOf(s)), my_status: l.my_status, favorite: !!l.favorite, labels: l.labels ?? [], notes: l.notes, messages: (l.messages ?? []).toSorted((a, b) => a.date.localeCompare(b.date)).map(x => (x.documents ? { ...x, documents: x.documents.map(d => ({ ...d, type: d.type ?? docTypeOf(d.name), path: docPath(dir, d.file) })) } : x)), address: l.location.address,
+    matches: matches(l, s.criteria, typesOf(s)), my_status: l.my_status, favorite: !!l.favorite, labels: l.labels ?? [], notes: l.notes, contacts: (l.publishers ?? []).map(({ type, name, role = null, phone, email }) => ({ type, name, role, phone, email })), messages: (l.messages ?? []).toSorted((a, b) => a.date.localeCompare(b.date)).map(x => (x.documents ? { ...x, documents: x.documents.map(d => ({ ...d, type: d.type ?? docTypeOf(d.name), path: docPath(dir, d.file) })) } : x)), address: l.location.address,
     located: l.location_source ? { by: l.location.by, at: l.location.at, osint: l.location.osint ?? null, source: { point: l.location_source.point, accuracy: l.location_source.accuracy, address: l.location_source.address } } : null,
     market: { reference: ref, badge: badge(unitPrice(l), ref?.ppm2), street_ppm2: m.dvf?.[t]?.street?.median_ppm2 ?? null, asking_ppm2: asking(m, t) },
     negotiation: negotiation(l, ref?.ppm2), days_online: daysOnline(l), dropped: Math.round(dropped(l) * 1000) / 1000, urgent: l.urgent, favorites: l.favorites,
@@ -1060,8 +1061,33 @@ function show() {
   console.log(JSON.stringify(ids?.length === 1 ? out[0] : out, null, 2))
 }
 
-// A message of a listing's conversation with the agency or the seller: one the user sends (from: me, a draft until
-// sent_at; the agent writes them) or one received (from: them: a reply pasted, a call summed up). Its text is kept as given.
+// A contact of a listing (its agency, its seller, anyone else in the conversation: a brother, a notary) added
+// (`index` null: `by: 'added'`) or corrected (blank clears; `by: 'hand'`), by the dossier or `contact`: both stay
+// through refreshes (merge). The messages name their people, so a renamed one is renamed in them.
+function setContact(l, index, { name, role, phone, email }) {
+  const str = v => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : null)
+  const p = index == null ? null : l.publishers[index], who = str(name), added = !p || p.by === 'added'
+  if (!who && added) throw new Error('a person needs a name')
+  if (who && who !== p?.name && l.publishers?.some(x => x.name === who)) throw new Error(`${who} is already a contact`)
+  if (p?.name) for (const m of l.messages ?? []) m.to = Array.isArray(m.to) ? m.to.map(x => (x === p.name ? who : x)).filter(Boolean) : m.to === p.name ? who : m.to
+  const c = { name: who, role: str(role), phone: str(phone), email: str(email), by: added ? 'added' : 'hand' }
+  if (p) Object.assign(p, c)
+  else l.publishers = [...(l.publishers ?? []), { type: null, card: null, website: null, profile_url: null, mandate: null, ...c }]
+}
+// contact -p <slug> --id <id> --name "<who>" [--role …] [--phone …] [--email …]: a person of the conversation added, or
+// the contact of that name completed (what is not given stays)
+function contactCmd() {
+  const dir = searchDir(), f = path.join(dir, 'listings.json'), ls = listingsOf(dir), l = ls.find(x => x.id === opt.id), name = opt.name?.trim()
+  if (!l || !name) die('usage: contact -p <slug> --id <listing id> --name "<who>" [--role "<their role>"] [--phone …] [--email …]')
+  const i = l.publishers?.findIndex(p => p.name === name) ?? -1, old = l.publishers?.[i]
+  setContact(l, old ? i : null, { name, role: opt.role ?? old?.role, phone: opt.phone ?? old?.phone, email: opt.email ?? old?.email })
+  writeJson(f, ls)
+  console.log(`${name} ${old ? 'completed in' : 'added to'} the contacts of ${l.id}: the dossier shows them`)
+}
+
+// A message of a listing's conversation with the agency, the seller or anyone else in it: one the user sends (from: me,
+// a draft until sent_at; the agent writes them) or one received (from: them: a reply pasted, a call summed up). `to` is
+// the other side: who wrote it or who it goes to (a list when several), the first contact unless given. Its text is kept as given.
 // Its documents (`newDocument`, written once the message holds) make the text optional.
 function newMessage(l, { from = 'me', kind = 'other', channel = null, amount = null, to, text, date, sent = false, documents = [] }) {
   if (!['me', 'them'].includes(from)) throw new Error('from is me or them')
@@ -1069,12 +1095,14 @@ function newMessage(l, { from = 'me', kind = 'other', channel = null, amount = n
   if (channel != null && !CHANNELS.includes(channel)) throw new Error(`channel is ${CHANNELS.join(', ')}`)
   if (amount != null && !(+amount > 0)) throw new Error('amount is a price in €')
   if (documents.length > DOCS_PER_MESSAGE) throw new Error(`${DOCS_PER_MESSAGE} documents a message at most`)
+  const people = [...new Set([to ?? l.publishers?.[0]?.name ?? []].flat().map(x => String(x).trim().slice(0, 120)).filter(Boolean))]
+  if (from === 'them' && people.length > 1) throw new Error('a message received has one author')
   const body = String(text ?? '').trim().slice(0, 10000), at = date ? new Date(date) : new Date()
   if (!body && !documents.length) throw new Error('the message is empty')
   if (Number.isNaN(at.getTime())) throw new Error('date is an ISO date: 2026-10-27 or 2026-10-27T18:30')
   return {
     id: `m-${randomBytes(4).toString('hex')}`, date: at.toISOString(), from, kind, channel, amount: amount != null ? +amount : null,
-    to: to ?? l.publishers?.[0]?.name ?? null, text: body, sent_at: from === 'me' && sent ? at.toISOString() : null, ...(documents.length ? { documents } : {}),
+    to: people.length > 1 ? people : people[0] ?? null, text: body, sent_at: from === 'me' && sent ? at.toISOString() : null, ...(documents.length ? { documents } : {}),
   }
 }
 // an offer sent puts the listing in "Offre faite"
@@ -1122,12 +1150,12 @@ async function keepPhotos(dir) {
   }
 }
 
-// message -p <slug> --id <id> [--from me|them] [--kind …] [--channel …] [--amount €] [--to <who>] [--date <iso>]
+// message -p <slug> --id <id> [--from me|them] [--kind …] [--channel …] [--amount €] [--to <who>]… [--date <iso>]
 // [--sent] [--attach <document>]… --file <text> | --text "…": a message added to the listing's conversation, shown in
 // its dossier; --attach copies a document into the search (the text is then optional)
 function message() {
   const dir = searchDir(), f = path.join(dir, 'listings.json'), ls = listingsOf(dir), l = ls.find(x => x.id === opt.id)
-  if (!l) die(`usage: message -p <slug> --id <listing id> [--from me|them] [--kind ${MESSAGE_KINDS.join('|')}] [--channel ${CHANNELS.join('|')}] [--amount €] [--to <who>] [--date <iso>] [--sent] [--attach <document>]… --file <text file> | --text "…"`)
+  if (!l) die(`usage: message -p <slug> --id <listing id> [--from me|them] [--kind ${MESSAGE_KINDS.join('|')}] [--channel ${CHANNELS.join('|')}] [--amount €] [--to <who>]… [--date <iso>] [--sent] [--attach <document>]… --file <text file> | --text "…"`)
   const text = opt.file ? fs.readFileSync(opt.file === '-' ? 0 : opt.file, 'utf8') : opt.text, files = opt.attach ?? []
   let m
   try {
@@ -1442,14 +1470,14 @@ async function handle(req, res) {
       }
       // opened: no longer « Nouveau »; seen: false puts it back
       if (typeof body.seen === 'boolean') l.seen_at = body.seen ? l.seen_at ?? now() : null
-      // a contact corrected by hand (« Modifier le contact »: name, phone, email; blank clears), `by: 'hand'` keeps it
-      // through refreshes (merge); the messages to its old name follow it
+      // a contact added (no index), corrected (setContact), or an added one taken off, their messages kept
       if (body.contact) {
-        const c = body.contact, p = l.publishers?.[c.index], str = v => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 120) : null)
-        if (!p || !Number.isInteger(c.index)) return reply(res, 404, { error: 'no such contact' })
-        const name = str(c.name)
-        for (const m of l.messages ?? []) if (p.name && m.to === p.name) m.to = name
-        Object.assign(p, { name, phone: str(c.phone), email: str(c.email), by: 'hand' })
+        const c = body.contact, p = Number.isInteger(c.index) ? l.publishers?.[c.index] : null
+        if (c.index != null && !p) return reply(res, 404, { error: 'no such contact' })
+        if (c.delete) {
+          if (p?.by !== 'added') return reply(res, 400, { error: 'only a person the user added can be taken off' })
+          l.publishers = l.publishers.filter(x => x !== p)
+        } else try { setContact(l, c.index ?? null, c) } catch (e) { return reply(res, 400, { error: e.message }) }
       }
       // the user's photos: added ({ add: [{ name, data: base64 }] }, 20 at most), one deleted with its file
       if (body.photos?.add) {
@@ -1725,7 +1753,7 @@ async function dashboard() {
 
 const commands = {
   doctor, setup: () => setup(...args), geocode: () => geocode(args.join(' ')), search: () => search(args.join(' ')), fetch: fetchListings, market, add, enrich, refresh, reread,
-  alert: () => alert(args[0]), alerts: alertsCmd, cadastre: () => cadastre(args.join(' ')), usage: usageCmd, costs: () => costs(...args), show, message, note, document: documentCmd, locate: locateCmd, list, dashboard, serve,
+  alert: () => alert(args[0]), alerts: alertsCmd, cadastre: () => cadastre(args.join(' ')), usage: usageCmd, costs: () => costs(...args), show, contact: contactCmd, message, note, document: documentCmd, locate: locateCmd, list, dashboard, serve,
 }
 if (!commands[cmd]) die(`usage: immo.mjs <${Object.keys(commands).join(' | ')}> [-p <slug>]`)
 await commands[cmd]()

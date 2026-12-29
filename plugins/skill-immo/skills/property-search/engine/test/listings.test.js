@@ -62,6 +62,15 @@ test('a contact corrected by hand stays through a refresh, the source’s otherw
   assert.equal(merge([l], [se], '2026-10-28').listings[0].publishers[0].name, 'Claire Martin')
 })
 
+test('a person the user added stays through a refresh, beside the source’s contacts, refreshed', () => {
+  const [l] = merge([], [se], '2026-10-27').listings, paul = { name: 'Paul', role: 'frère', by: 'added' }
+  l.publishers = [...l.publishers, paul]
+  const r = merge([l], [{ ...se, publishers: [{ name: 'AUTRE' }, { name: 'Paul' }] }], '2026-10-28').listings
+  assert.deepEqual(r[0].publishers, [{ name: 'AUTRE' }, paul])
+  // twice: once each
+  assert.deepEqual(merge(r, [{ ...se, publishers: [{ name: 'AUTRE' }] }], '2026-10-29').listings[0].publishers, [{ name: 'AUTRE' }, paul])
+})
+
 test('the same price again is no change', () => {
   const r1 = merge([], [se], '2026-10-27'), r2 = merge(r1.listings, [se], '2026-10-28')
   assert.deepEqual(r2.changes, [])

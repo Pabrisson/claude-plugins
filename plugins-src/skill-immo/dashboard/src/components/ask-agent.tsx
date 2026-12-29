@@ -2,7 +2,7 @@ import { review } from "@engine/decide.js"
 import { DOC_GROUPS, DOC_TYPES, docTypeOf } from "@engine/documents.js"
 import { negotiation, typeOf } from "@engine/market.js"
 import {
-  BadgeCheckIcon, BadgeEuroIcon, BellRingIcon, CalculatorIcon, CalendarClockIcon, CalendarSearchIcon, CircleCheckIcon, CircleQuestionMarkIcon, Building2Icon, CalendarCheckIcon, CalendarDaysIcon, CalendarIcon, ChevronDownIcon, FileClockIcon, FileImageIcon, FileQuestionMarkIcon, FileSearchIcon, FileSpreadsheetIcon,
+  BadgeCheckIcon, BadgeEuroIcon, BellRingIcon, CalculatorIcon, ContactRoundIcon, CalendarClockIcon, CalendarSearchIcon, CircleCheckIcon, CircleQuestionMarkIcon, Building2Icon, CalendarCheckIcon, CalendarDaysIcon, CalendarIcon, ChevronDownIcon, FileClockIcon, FileImageIcon, FileQuestionMarkIcon, FileSearchIcon, FileSpreadsheetIcon,
   FileStackIcon, FileTextIcon, HammerIcon, HandCoinsIcon, HandshakeIcon, HourglassIcon, HouseIcon, KeyRoundIcon, ListChecksIcon, MailIcon, PhoneIcon, LandmarkIcon, MapPinnedIcon, MessageCircleQuestionMarkIcon, MessageSquarePlusIcon, MoonIcon, PenLineIcon, RepeatIcon, ReplyIcon,
   ScanSearchIcon, SearchCheckIcon, ShieldAlertIcon, SproutIcon, TreePalmIcon, TrendingUpIcon, WalletIcon, ZapIcon, type LucideIcon, type LucideProps,
 } from "lucide-react"
@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { api, type Doc, type Listing, type PropertyType } from "@/lib/api"
+import { api, type Doc, type Listing, type Message, type PropertyType } from "@/lib/api"
 import { bytes, date, eur, MESSAGE_LABEL } from "@/lib/format"
 import { useSearch, type Feedback } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -131,6 +131,17 @@ const ASKS: Record<Ask, { title: string; description: string; icon: LucideIcon; 
   follow_up: { title: "Rédiger une relance", description: "L'IA relance le dernier message resté sans réponse.", icon: BellRingIcon, text: "Instruction en plus", placeholder: "Ex. : rappeler que mon financement est prêt" },
 }
 
+// the people of a listing's conversation, as chips: its contacts that have a name (messages name them), once each
+export const peopleOf = (l: Listing): Opt[] => [...new Set(l.publishers.flatMap(p => p.name ?? []))].map(n => ({ value: n, label: n, icon: ContactRoundIcon }))
+export const namesOf = (m: Message) => [m.to ?? []].flat()
+export const roleOf = (l: Listing, name?: string) => l.publishers.find(p => p.name === name)?.role
+// who the next message goes to: who wrote last (or who the last one went to); a reminder goes to who left it unanswered
+export function nextTo(l: Listing, ask?: Ask) {
+  const people = peopleOf(l).map(p => p.value), ms = (l.messages ?? []).toSorted((a, b) => b.date.localeCompare(a.date))
+  const last = ask === "reply" ? ms.find(m => m.from === "them") : ask === "follow_up" ? ms.find(m => m.from !== "them" && m.sent_at) : ms[0]
+  const to = last ? namesOf(last).filter(n => people.includes(n)) : []
+  return to.length ? to : people.slice(0, 1)
+}
 // the documents of a listing's conversation, newest first
 export const docsOf = (l: Listing) => (l.messages ?? []).toSorted((a, b) => b.date.localeCompare(a.date)).flatMap(m => (m.documents ?? []).map(d => ({ ...d, date: m.date })))
 export function DocIcon({ name, ...props }: { name: string } & LucideProps) {
@@ -184,7 +195,7 @@ export function AskMenu({ l, short, analyse = false, size = "sm" }: { l: Listing
   )
 }
 
-function Chips({ opts, value, onChange, label, single }: { opts: Opt[]; value: string[]; onChange: (v: string[]) => void; label: string; single?: boolean }) {
+export function Chips({ opts, value, onChange, label, single }: { opts: Opt[]; value: string[]; onChange: (v: string[]) => void; label: string; single?: boolean }) {
   const items = opts.map(o => <ToggleGroupItem key={o.value} value={o.value}><o.icon />{o.label}</ToggleGroupItem>)
   return single
     ? <ToggleGroup type="single" variant="outline" size="sm" value={value[0] ?? ""} onValueChange={v => onChange(v ? [v] : [])} className="flex-wrap justify-start" aria-label={label}>{items}</ToggleGroup>
@@ -240,6 +251,8 @@ export function AskDialog({ ask, l, short, onClose }: { ask: Ask; l: Listing; sh
   const [asked, setAsked] = useState(() => toAsk.flatMap(g => g.items.filter((x: DocType) => x.on && !received(x)).map((x: DocType) => x.key)))
   const [amount, setAmount] = useState(""), [days, setDays] = useState("10"), [text, setText] = useState("")
   const isDocs = ask === "summary" || ask === "doc_question"
+  // a message to write says who it goes to once the conversation has several people
+  const people = peopleOf(l), [to, setTo] = useState(() => nextTo(l, ask)), several = people.length > 1 && !isDocs && ask !== "analyse"
   const ready = isDocs ? picked.length > 0 && (ask === "summary" || !!text.trim()) : ask === "documents" ? asked.length > 0 : ask === "question" ? qs.length > 0 || !!text.trim() : true
 
   function submit() {
@@ -254,6 +267,7 @@ export function AskDialog({ ask, l, short, onClose }: { ask: Ask; l: Listing; sh
       const contact = ask === "contact", sign = (contact ? [name, phone, email] : [b.name, b.phone, b.email]).map(x => x?.trim()).filter(Boolean).join(", ")
       f = {
         kind: "message", text: `${MESSAGE_LABEL[ask].toLowerCase()} pour ${l.id} — ${short} : rédige ${what}${details([
+          ["à", several && people.filter(p => to.includes(p.value)).map(p => `« ${p.value} »${roleOf(l, p.value) ? ` (${roleOf(l, p.value)})` : ""}`).join(", ")],
           ["formule", contact && formula[0]], ["demander", contact && chips.join(", ")], ["créneaux", contact && meeting && when.join(", ")],
           ["me présenter", contact && about && [...project, ...situation, ...timing].join(", ")],
           ["montant", !!amount && eur(Number(amount))], ["validité", ask === "offer" && !!days && `${days} jours`], ["financement", (!contact || money) && funding[0]],
@@ -279,6 +293,7 @@ export function AskDialog({ ask, l, short, onClose }: { ask: Ask; l: Listing; sh
           <DialogDescription>{a.description}</DialogDescription>
         </DialogHeader>
         <FieldGroup>
+          {several && <Field><FieldLabel>À</FieldLabel><Chips opts={people} value={to} onChange={v => v.length && setTo(v)} label="Destinataires" /></Field>}
           {ask === "analyse" && <Field><FieldLabel>Axes à creuser</FieldLabel><Chips opts={AXES} value={chips} onChange={setChips} label="Axes à creuser" /></Field>}
           {isDocs && (
             <Field>

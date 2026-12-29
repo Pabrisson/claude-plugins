@@ -337,6 +337,17 @@ test('a message for a listing: kept with it, shown to the agent', async () => {
   assert.deepEqual([shown.type, shown.messages.length, shown.rent.rent, shown.favorite, shown.labels], ['flat', 4, 883, false, []])
   assert.deepEqual(shown.messages.map(x => [x.from, x.channel, !!x.sent_at]), [['me', null, true], ['them', 'phone', false], ['me', null, false], ['me', null, true]])
   assert.ok(shown.review.questions.length && shown.score.parts.length === 6)
+  // a second person in the conversation: added, then completed, their message under their name, an answer to both
+  const contact = (...a) => run(home, ['contact', '-p', 'paul-bert', '--id', id, ...a], { key: null })
+  assert.equal((await contact('--name', 'Paul Martin', '--role', 'frère du vendeur')).status, 0)
+  assert.equal((await contact('--name', 'Paul Martin', '--email', 'paul@example.org')).status, 0)
+  assert.equal((await contact('--role', 'notaire')).status, 1)
+  await run(home, ['message', '-p', 'paul-bert', '--id', id, '--from', 'them', '--to', 'Paul Martin', '--text', 'Je suis le frère.'], { key: null })
+  r = await run(home, ['message', '-p', 'paul-bert', '--id', id, '--kind', 'reply', '--to', 'Particulier', '--to', 'Paul Martin', '--text', 'Bonjour à vous deux.'], { key: null })
+  assert.equal(r.status, 0, r.err)
+  const both = JSON.parse((await run(home, ['show', '-p', 'paul-bert', '--id', id], { key: null })).out)
+  assert.deepEqual(both.contacts.map(c => [c.name, c.role, c.email]), [['Particulier', null, null], ['Paul Martin', 'frère du vendeur', 'paul@example.org']])
+  assert.deepEqual(both.messages.slice(-2).map(x => x.to), ['Paul Martin', ['Particulier', 'Paul Martin']])
   // documents the user gave in the chat: copied into the search, their path in show; a page is no document
   fs.writeFileSync(path.join(dir, 'pv.pdf'), '%PDF-1.4')
   r = await run(home, ['message', '-p', 'paul-bert', '--id', id, '--from', 'them', '--attach', path.join(dir, 'pv.pdf')], { key: null })

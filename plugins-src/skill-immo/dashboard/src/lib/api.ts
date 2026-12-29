@@ -12,13 +12,13 @@ export type Geometry = { type: "Polygon" | "MultiPolygon"; coordinates: unknown 
 export type Status = "to_visit" | "visited" | "offer" | "dropped" | null
 export type PropertyType = "flat" | "house" | "land" | "parking" | "premises"
 // a message of a listing's conversation: the user's (from: me, a draft until sent_at) or the agency's or seller's
-// (from: them, received); `to` is the one on the other side
+// (from: them, received); `to` names the other side: who wrote it, or who it goes to (a list when several)
 export type Channel = "email" | "sms" | "phone" | "visit"
 // a document a message carries, `file` its path in the search's folder (served under /api/s/<slug>/)
 export type Doc = { id: string; name: string; size: number; file: string; type?: string }
-export type Message = { id: string; date: string; from?: "me" | "them"; kind: "contact" | "offer" | "question" | "visit" | "reply" | "follow_up" | "documents" | "other"; channel?: Channel | null; amount: number | null; to: string | null; text: string; sent_at: string | null; documents?: Doc[] }
+export type Message = { id: string; date: string; from?: "me" | "them"; kind: "contact" | "offer" | "question" | "visit" | "reply" | "follow_up" | "documents" | "other"; channel?: Channel | null; amount: number | null; to: string | string[] | null; text: string; sent_at: string | null; documents?: Doc[] }
 // its documents base64, the text optional with them
-export type NewMessage = { from: "me" | "them"; channel: Channel; date: string; text: string; amount?: number; sent?: boolean; documents?: { name: string; data: string; type?: string }[] }
+export type NewMessage = { from: "me" | "them"; to?: string | string[]; channel: Channel; date: string; text: string; amount?: number; sent?: boolean; documents?: { name: string; data: string; type?: string }[] }
 
 export type Listing = {
   id: string
@@ -52,7 +52,8 @@ export type Listing = {
   location_source?: Location
   fees: { agency: { amount: number | null; percentage: number | null; included: boolean | null; paid_by: string | null } | null; condo_yearly: number | null; property_tax: number | null }
   status: string
-  publishers: { type: string | null; name: string | null; card: string | null; phone: string | null; email: string | null; website: string | null; by?: "hand" }[]
+  // its agency or seller, and the people the user added to the conversation (`by: added`), each with a free `role`
+  publishers: { type: string | null; name: string | null; card: string | null; phone: string | null; email: string | null; website: string | null; role?: string | null; by?: "hand" | "added" }[]
   // the portal's gallery, and Stream Estate's copies when they were not shown (they stay after the portal's go)
   pictures: string[]
   se_pictures?: string[]
@@ -280,7 +281,7 @@ export const api = {
   cache: (clear = false) => json<{ files: number; bytes: number }>("/api/cache", clear ? { method: "DELETE" } : undefined),
   deleteSearch: (slug: string) => json<object>(`/api/s/${slug}`, { method: "DELETE" }),
   visit: (slug: string) => post<{ last_visit: string | null }>(`/api/s/${slug}/visit`, {}),
-  listing: (slug: string, id: string, body: { my_status?: Status; favorite?: boolean; labels?: string[]; seen?: boolean; notes?: string; restore?: boolean; contact?: { index: number; name: string; phone: string; email: string }; message?: { id: string; sent?: boolean; delete?: boolean; document?: { id: string; type: string } } | { add: NewMessage }; location?: NewLocation; photos?: { add: { name: string; data: string }[] } | { delete: string } }) => post<Listing>(`/api/s/${slug}/listings/${id}`, body),
+  listing: (slug: string, id: string, body: { my_status?: Status; favorite?: boolean; labels?: string[]; seen?: boolean; notes?: string; restore?: boolean; contact?: { index?: number; name: string; role: string; phone: string; email: string } | { index: number; delete: true }; message?: { id: string; sent?: boolean; delete?: boolean; document?: { id: string; type: string } } | { add: NewMessage }; location?: NewLocation; photos?: { add: { name: string; data: string }[] } | { delete: string } }) => post<Listing>(`/api/s/${slug}/listings/${id}`, body),
   profile: () => json<Profile>("/api/profile"),
   // `account_set`: money added (€), or the console's figures (€ deposited, items returned: dated now by the server)
   saveProfile: (p: Partial<Profile> & { account_set?: { topup?: number; deposited?: number; items?: number } }) => post<Profile>("/api/profile", p),

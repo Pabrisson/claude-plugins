@@ -48,7 +48,10 @@ documents read, visits, calls, the agency's answers, decisions and their reasons
 - `score`: out of 100, each part (price, budget, energy, transport, travel, outdoor) and its weight;
 - `rent`: the rent of the same home, the owner's monthly cost, the gross yield, and the years before buying beats
   renting (null: renting stays cheaper over the loan); `budget.works`, the work a DPE E, F or G calls for;
-- `messages`: its conversation with the agency or the seller, in order: `from: me` (yours and the user's, a draft until
+- `contacts`: who sells it and the people the user added to the conversation, each with a `role` (« frère de la
+  vendeuse, indivisaire », « notaire »), phone and email;
+- `messages`: its conversation with them, in order, `to` naming the other side (who wrote it, or who it goes to, a list
+  when several): `from: me` (yours and the user's, a draft until
   `sent_at`) or `from: them` (received: a reply the user pasted, a call summed up), with `channel` and `amount`, and
   `documents[] { id, name, size, type, path }` (the files it carries, `path` to read them; `type` below);
 - the negotiation range and its reasons;
@@ -70,14 +73,19 @@ visit: start from `review` (its points to watch and questions), the DPE against 
 
 ## Messages and the conversation
 
-Each listing keeps its conversation with the agency or the seller. The user adds what they receive in the dossier
-(« Ajouter un message »: a reply pasted, a call summed up), or pastes it to you.
+Each listing keeps one conversation with the agency, the seller and anyone else who writes (a brother, a notary). The user
+adds what they receive in the dossier (« Ajouter un message »: a reply pasted, a call summed up), or pastes it to you.
 
 **A message the user received** (« l'agence m'a répondu… », a call): add it to the conversation as they give it,
-`immo.mjs message -p <slug> --id <id> --from them [--channel email|sms|phone|visit] [--amount <€ proposed>] [--date
+`immo.mjs message -p <slug> --id <id> --from them --to "<who wrote it>" [--channel email|sms|phone|visit] [--amount <€ proposed>] [--date
 <iso>] [--attach <document>]… --file <file>`, and say so in one line. `--attach` (once per file: PDF, image, Word, Excel,
 text, 25 MB at most) copies a document the user gave you into the search; with documents, the text is optional.
 What it answers or brings that lasts goes in the notes too (« The notes » above): a box answered is ticked.
+
+**Its author**: `--to` is their name as `contacts` writes it (without it, the message goes under the first contact's).
+Someone who is not there yet: first `immo.mjs contact -p <slug> --id <id> --name "<who>" [--role "<their role>"] [--email
+…] [--phone …]`, with what the message or the user says of them only, then the message. The same command on a known name
+completes it. Name or author unclear: ask.
 
 Each document has a `type`, the one the user chose or the one its name says (`other` when it says none): `ddt` (the
 whole diagnostics file), `dpe`, `asbestos`, `lead`, `electricity`, `gas`, `termites`, `risks`, `carrez`, `sanitation`,
@@ -96,8 +104,13 @@ whose type is wrong or `other` (« scan001.pdf » that is a PV d'AG), set it: `i
 - `documents`: a request for the documents (full diagnostics, the minutes of the last 3 general meetings, the
   statement of charges, the property tax notice, the pre-sale statement).
 
-1. `immo.mjs show -p <slug> --id <id>`: the whole conversation first (what was offered, answered, promised), then the
-   negotiation range, the review, the sales of the street, the notes.
+1. `immo.mjs show -p <slug> --id <id>`: the whole conversation first (what was offered, answered, promised, and by whom),
+   then the negotiation range, the review, the sales of the street, the notes.
+   Who it goes to: the item's `à`, else who wrote last (a reply), who left the last message unanswered (a reminder). To
+   several, greet each. « Madame » or « Monsieur » only when the conversation or a role says it (« frère »), else
+   « Bonjour, ». Never write as if one had read what only another received: check each message's `to`, and sum it up when
+   it matters. When the roles or the notes say several own the property (an indivision, a couple), an offer needs
+   each one's agreement: address it to all of them, or tell the user who is missing.
 2. Write it in French, short and polite, from those facts only, following on from the conversation:
    - an offer: its amount inside the negotiation range unless the user gave one; ask in one AskUserQuestion when neither
      is clear (the range's low end first). Two or three arguments the data backs (time online, drops, DPE and works,
@@ -128,7 +141,7 @@ whose type is wrong or `other` (« scan001.pdf » that is a PV d'AG), set it: `i
      demander »), minus what the conversation already answered and the documents it already holds (their `type`; a `ddt` holds every diagnostic). The dashboard's item
      may list them (« : 1) … 2) … », « des documents suivants : … »): ask those, minus what is already there.
 
-   What the item adds after « ; » is the user's and comes first: `formule`, `demander`, `créneaux`, `me présenter` and
+   What the item adds after « ; » is the user's and comes first: `à` (who it goes to, each « name » and role), `formule`, `demander`, `créneaux`, `me présenter` and
    `questions` (a first contact), `montant` (the offer's amount, or a counter-offer in a reply), `validité` (days),
    `financement`, `disponibilités` and `précisions` (a visit), `questions en plus`, `consigne` (how to write it), `signer`.
 
@@ -139,8 +152,8 @@ whose type is wrong or `other` (« scan001.pdf » that is a PV d'AG), set it: `i
 3. Give the text in your answer, ready to copy. You never send anything: the user does.
 4. Always ask, in one AskUserQuestion, whether to add it to the listing's conversation: « Oui, en brouillon » first,
    then « Oui, je l'ai déjà envoyé » and « Non ». On a yes, write it to a file in the scratchpad and run
-   `immo.mjs message -p <slug> --id <id> --kind <kind> [--amount <€>] [--to "<who>"] [--sent] --file <file>` (`--sent`
-   for « déjà envoyé »). The dossier shows it in « Conversation », a draft with « Marquer envoyé » (« Copier le texte »
+   `immo.mjs message -p <slug> --id <id> --kind <kind> [--amount <€>] [--to "<who>"]… [--sent] --file <file>` (`--to` once
+   per person, their names as `contacts` writes them; `--sent` for « déjà envoyé »). The dossier shows it in « Conversation », a draft with « Marquer envoyé » (« Copier le texte »
    in its « ⋯ »); an offer marked sent moves the listing to « Offre faite ».
 
 ## The conversation's documents
